@@ -1,0 +1,32 @@
+app/logs/*
+admin/cache/*
+.idea
+.vscode
+.git
+/_config.php
+app/cache/*
+cache/**
+**/.DS_Store
+db/*
+composer.lock
+# Local credentials and machine-specific configuration
+/_config.php
+/credentials.php
+/php.ini
+/error.logs
+
+# Dependencies are restored with Composer
+/vendor/
+
+# Generated/runtime data and user uploads
+/cache/
+/api/error.logs
+/uploads/
+/admin/cache/
+/App/Logs/
+/App/logs/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
