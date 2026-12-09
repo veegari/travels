@@ -28,7 +28,12 @@ return new Medoo([
     'port' => 3306,
     'database' => dbname,
     'username' => username,
-    'password' => password
+    'password' => password,
+    'charset' => 'utf8mb4',
+    'collation' => 'utf8mb4_unicode_ci',
+    'pdo' => [
+        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+    ]
 ]);
 }
 
