@@ -47,6 +47,7 @@ die;
             <div class="btn btn-outline-dark module_hotels"><?=T::hotels?></div>
             <div class="btn btn-outline-dark module_tours"><?=T::tours?></div>
             <div class="btn btn-outline-dark module_cars"><?=T::cars?></div>
+            <div class="btn btn-outline-dark module_vacation_rentals">Vacation Rentals</div>
             <!-- <div class="btn btn-outline-dark module_visa"><?=T::visa?></div> -->
         </div>
     </div>
@@ -257,6 +258,8 @@ function showallmodules(){
     $('.type_cars').fadeIn(0);
     $('.type_visa').fadeIn(0);
     $('.type_extra').fadeIn(0);
+    $('.type_properties').fadeIn(0);
+    $('.type_vacation_rentals').fadeIn(0);
 }
 
 // FILTER MODULES FUNCTION
@@ -271,6 +274,8 @@ $('.module_flights').on('click', function() {
     $('.type_cars').fadeOut(0);
     $('.type_visa').fadeOut(0);
     $('.type_extra').fadeOut(0);
+    $('.type_properties').fadeOut(0);
+    $('.type_vacation_rentals').fadeOut(0);
 })
 
 $('.module_hotels').on('click', function() {
@@ -280,6 +285,8 @@ $('.module_hotels').on('click', function() {
     $('.type_cars').fadeOut(0);
     $('.type_visa').fadeOut(0);
     $('.type_extra').fadeOut(0);
+    $('.type_properties').fadeOut(0);
+    $('.type_vacation_rentals').fadeOut(0);
 })
 
 $('.module_tours').on('click', function() {
@@ -289,6 +296,8 @@ $('.module_tours').on('click', function() {
     $('.type_cars').fadeOut(0);
     $('.type_visa').fadeOut(0);
     $('.type_extra').fadeOut(0);
+    $('.type_properties').fadeOut(0);
+    $('.type_vacation_rentals').fadeOut(0);
 })
 
 $('.module_cars').on('click', function() {
@@ -296,6 +305,19 @@ $('.module_cars').on('click', function() {
     $('.type_flights').fadeOut(0);
     $('.type_hotels').fadeOut(0);
     $('.type_tours').fadeOut(0);
+    $('.type_visa').fadeOut(0);
+    $('.type_extra').fadeOut(0);
+    $('.type_properties').fadeOut(0);
+    $('.type_vacation_rentals').fadeOut(0);
+})
+
+$('.module_vacation_rentals').on('click', function() {
+    showallmodules()
+    $('.type_flights').fadeOut(0);
+    $('.type_hotels').fadeOut(0);
+    $('.type_tours').fadeOut(0);
+    $('.type_cars').fadeOut(0);
+    $('.type_properties').fadeOut(0);
     $('.type_visa').fadeOut(0);
     $('.type_extra').fadeOut(0);
 })

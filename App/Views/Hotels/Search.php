@@ -1,5 +1,5 @@
-<form id="hotels-search" class="content m-0 search_box">
-   <div class="row mb-0 pt-1 g-2">
+<form id="hotels-search" class="content m-0 search_box hotel-search-form">
+   <div class="row mb-0 pt-1 g-2 hotel-search-grid">
       <div class="col-lg-4">
          <div class="input-items">
             <div style="position: absolute; z-index: 10; margin-top: 16px; margin-left: 12px;">
@@ -52,15 +52,17 @@
                <div class="dropdown dropdown-contain">
                   <a class="dropdown-toggle dropdown-btn travellers d-flex align-items-center" href="#" role="button"
                      data-toggle="dropdown" aria-expanded="false">
-                     <p class="m-0 d-flex align-items-center gap-2">
+                     <p class="m-0 d-flex align-items-center gap-2 hotel-guests-copy">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                            <circle cx="9" cy="7" r="4"></circle>
                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                         </svg>
-                        <?=T::travellers?> <span class="guest_hotels"></span>
-                        <span><?=T::hotels_rooms?> <span class="roomTotal">0</span></span>
+                        <span class="hotel-guests-summary">
+                           <span class="hotel-field-label">Guests &amp; Rooms</span>
+                           <strong><span class="guest_hotels"></span> Guests, <span class="roomTotal">0</span> Room</strong>
+                        </span>
                      </p>
                   </a>
                   <div class="dropdown-menu dropdown-menu-wrap w-100 p-3 rounded-3">
@@ -164,7 +166,7 @@
                               id="nationality">
                            <?=countries_list();?>
                            </select>
-                           <label for="floatingSelect">
+                           <label for="nationality">
                               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                  <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
                                  <line x1="4" y1="22" x2="4" y2="15"></line>
@@ -180,13 +182,14 @@
          </div>
       </div>
       <div class="col-lg-1">
-         <button style="height:64px" type="submit" class="search_button w-100 btn btn-primary btn-m rounded-sm font-700 text-uppercase btn-full">
+         <button type="submit" class="search_button w-100 btn btn-primary btn-m rounded-sm font-700 btn-full">
             <svg style="fill:currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="c8LPF-icon" role="img" height="24" cleanup="">
                <path d="M174.973 150.594l-29.406-29.406c5.794-9.945 9.171-21.482 9.171-33.819C154.737 50.164 124.573 20 87.368 20S20 50.164 20 87.368s30.164 67.368 67.368 67.368c12.345 0 23.874-3.377 33.827-9.171l29.406 29.406c6.703 6.703 17.667 6.703 24.371 0c6.704-6.702 6.704-17.674.001-24.377zM36.842 87.36c0-27.857 22.669-50.526 50.526-50.526s50.526 22.669 50.526 50.526s-22.669 50.526-50.526 50.526s-50.526-22.669-50.526-50.526z"></path>
             </svg>
+            <span>Search</span>
          </button>
          <div class="loading_button" style="display:none">
-            <button style="height:64px" class="loading_button gap-2 w-100 btn btn-primary btn-m rounded-sm font-700 text-uppercase btn-full" type="button" disabled>
+            <button class="loading_button gap-2 w-100 btn btn-primary btn-m rounded-sm font-700 btn-full" type="button" disabled>
             <span class="spinner-border spinner-border-sm" role="status"
                aria-hidden="true"></span>
             </button>
@@ -196,6 +199,19 @@
    <!-- <div class="divider mb-4 mt-2"></div> -->
    <input type="hidden" name="" value="" id="" class="nationality__">
 </form>
+
+<script>
+if ($('.hotel-search-hero').length) {
+   var $nationalityField = $('#nationality').closest('.form-floating');
+   var $oldNationalityWrapper = $nationalityField.parent();
+   var $oldNationalityDivider = $oldNationalityWrapper.prev('hr');
+   var $nationalityColumn = $('<div class="col-12 col-lg-2 hotel-nationality-field"></div>');
+   $nationalityColumn.insertBefore($('.hotel-search-grid > .col-lg-1'));
+   $nationalityField.appendTo($nationalityColumn);
+   $oldNationalityWrapper.remove();
+   $oldNationalityDivider.remove();
+}
+</script>
 
 <!-- MOST POPULAR OPTIONS HOTELS -->
 <template id="most--popular-hotels">

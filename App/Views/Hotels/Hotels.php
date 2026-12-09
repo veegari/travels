@@ -153,6 +153,8 @@ $api_url = root.api_url.'hotel_search';
                   </small>
                   </p>
 
+                  ${item.managed_inventory ? '<small class="d-block text-success fw-semibold mt-2">' + item.available_rooms + ' rooms available (' + item.available_room_type + ')</small>' : ''}
+
                   <span class="d-block"> ${starsHtml}</span>
 
                   <small class="d-flex justify-content-start gap-2 align-items-center mb-1 py-2">

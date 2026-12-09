@@ -32,7 +32,7 @@
                        <div class="multi-trip form-check d-flex align-items-center gap-2 p-0 d-none">
                         <input class="form-check-input m-0" type="radio" name="trip" id="multi-trip"
                             value="multiway"
-                            <?php //if ($_SESSION['flights_type'] == 'multiway') { echo "checked"; } else {} ?>>
+                            <?php //if ($_SESSION['flights_type'] == 'multiway') { echo "checked"; } ?>>
                         <label class="form-check-label" for="multi-trip"> <?=T::multi_way?></label>
                     </div>
 
@@ -269,6 +269,7 @@
                         d="M174.973 150.594l-29.406-29.406c5.794-9.945 9.171-21.482 9.171-33.819C154.737 50.164 124.573 20 87.368 20S20 50.164 20 87.368s30.164 67.368 67.368 67.368c12.345 0 23.874-3.377 33.827-9.171l29.406 29.406c6.703 6.703 17.667 6.703 24.371 0c6.704-6.702 6.704-17.674.001-24.377zM36.842 87.36c0-27.857 22.669-50.526 50.526-50.526s50.526 22.669 50.526 50.526s-22.669 50.526-50.526 50.526s-50.526-22.669-50.526-50.526z">
                     </path>
                 </svg>
+                <span><?=T::search?></span>
             </button>
             <div class="loading_button" style="display:none">
                 <button style="height:64px"

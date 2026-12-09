@@ -45,7 +45,16 @@ $pt_nat = $_SESSION['hotels_nationality'] ?? 'US';
           <h3 class="pt-card__name"><a href="<?=$link?>" class="fadeout"><?=htmlspecialchars($hotels->name)?></a></h3>
           <p class="pt-card__loc"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7z"/></svg> <?=htmlspecialchars(trim($hotels->city.', '.$hotels->country, ', '))?></p>
           <div class="pt-card__foot">
-            <div class="pt-price"><small><?=T::from?></small><span><em><?=currency?></em> <strong><?=$hotels->price?></strong></span><small>/ <?=T::night?></small></div>
+            <div class="pt-price">
+              <?php if (!empty($hotels->starting_price)) { ?>
+              <small>From per person/night (double sharing)</small>
+              <span><em><?=htmlspecialchars($hotels->starting_price_currency)?></em> <strong><?=htmlspecialchars($hotels->starting_price)?></strong></span>
+              <?php } elseif (!empty($hotels->price)) { ?>
+              <small><?=T::from?></small><span><em><?=currency?></em> <strong><?=$hotels->price?></strong></span><small>/ <?=T::night?></small>
+              <?php } else { ?>
+              <span>Rates on request</span>
+              <?php } ?>
+            </div>
             <a href="<?=$link?>" class="pt-btn fadeout"><?=T::details?> <span aria-hidden="true">&rarr;</span></a>
           </div>
         </div>

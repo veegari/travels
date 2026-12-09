@@ -362,7 +362,9 @@
         "OffersController",
         "ToursController",
         "VisaController",
-        "PaymentController"
+        "PaymentController",
+        "PropertiesController",
+        "VacationRentalsController"
     ];
 
     foreach ($controllers as $controller) {

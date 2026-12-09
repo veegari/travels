@@ -133,7 +133,8 @@ $router->post('app', function() {
 
     }
 
-    // TO PREVENT FROM FEATURED FLIGHTS ERROR
+// TO PREVENT FROM FEATURED FLIGHTS ERROR
+    $featured_flight = array_slice($featured_flight, 0, 3);
     empty($featured_flight)?$featured_flight="":$featured_flight=$featured_flight;
 
     $flights_suggestion = $db->select("flights_suggestions",[
@@ -310,6 +311,19 @@ $router->post('app', function() {
     $hotels = array();
     foreach ($featured_hotels as $value){
 
+        $rack_rate = $db->get("hotel_contract_rates", [
+            "[>]hotel_rate_contracts" => ["contract_id" => "id"]
+        ], [
+            "hotel_contract_rates.rate_amount",
+            "hotel_contract_rates.currency",
+        ], [
+            "hotel_contract_rates.hotel_id" => $value['id'],
+            "hotel_contract_rates.rate_label" => "Double sharing",
+            "hotel_rate_contracts.contract_name" => "2027 Tanzania Wild Camps Rack Rates",
+            "hotel_rate_contracts.status" => "active",
+            "ORDER" => ["hotel_contract_rates.rate_amount" => "ASC"],
+        ]);
+
         $room_data = $db->select('hotels_rooms', [
             "[>]hotels_rooms_options" => ["id" => "room_id"]
         ], [
@@ -333,19 +347,67 @@ $router->post('app', function() {
     $con_rate = $db->select("currencies", "*", ["name" => $currency]);
     $con_price = $price * $con_rate[0]['rate'];
 
-    if ($price != 0){
-        $hotels[] = (object)[
-            "id"=>$value['id'],
-            "city"=>$value['city'],
-            "country"=>$value['country'],
-            "name"=>$value['name'],
-            "img"=>$value['img'],
-            "location"=>$value['location'],
-            "stars"=>$value['stars'],
-            "status"=>$value['status'],
-            "price"=>number_format((float) $con_price, 2),
-            ];
-        }
+    $hotels[] = (object)[
+        "id"=>$value['id'],
+        "city"=>$value['city'],
+        "country"=>$value['country'],
+        "name"=>$value['name'],
+        "img"=>$value['img'],
+        "location"=>$value['location'],
+        "stars"=>$value['stars'],
+        "status"=>$value['status'],
+        "price"=>$price != 0 ? number_format((float) $con_price, 2) : null,
+        "starting_price"=>!empty($rack_rate['rate_amount']) ? number_format((float) $rack_rate['rate_amount'], 2) : null,
+        "starting_price_currency"=>!empty($rack_rate['currency']) ? $rack_rate['currency'] : null,
+        ];
+    }
+
+$vacation_rentals_module = $db->select("modules", ["status"], [
+        "name" => "vacation_rentals",
+        "type" => "vacation_rentals",
+    ]);
+    $featured_vacation_rentals = array();
+    if (!empty($vacation_rentals_module) && $vacation_rentals_module[0]["status"] == 1) {
+        $featured_vacation_rentals = $db->select("vacation_rentals", array(
+            "id",
+            "name",
+            "property_type",
+            "nightly_rate",
+            "currency",
+            "city",
+            "country",
+            "img",
+        ), array(
+            "status" => "1",
+            "featured" => "1",
+            "ORDER" => array("id" => "DESC"),
+            "LIMIT" => array(0, 6),
+        ));
+    }
+
+    $property_module = $db->select("modules", ["status"], [
+        "name" => "properties",
+        "type" => "properties",
+    ]);
+    $featured_properties = array();
+    if (!empty($property_module) && $property_module[0]["status"] == 1) {
+        $featured_properties = $db->select("properties", array(
+            "id",
+            "name",
+            "listing_type",
+            "property_type",
+            "price",
+            "currency",
+            "rent_period",
+            "city",
+            "country",
+            "img",
+        ), array(
+            "status" => "1",
+            "featured" => "1",
+            "ORDER" => array("id" => "DESC"),
+            "LIMIT" => array(0, 6),
+        ));
     }
 
     // CMS
@@ -418,6 +480,8 @@ $router->post('app', function() {
         "featured_hotels"=> $hotels,
         "featured_tours"=> $tours,
         "featured_cars"=> $cars,
+        "featured_properties"=> $featured_properties,
+        "featured_vacation_rentals"=> $featured_vacation_rentals,
         "hotels_suggestions"=> $hotels_suggestions,
         "cars_suggestions"=> $cars_suggestions,
         "tours_suggestions"=> $tours_suggestions,

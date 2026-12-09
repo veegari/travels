@@ -50,6 +50,8 @@ include "./routes/Flights.php";
 include "./routes/Cars.php";
 include "./routes/Blogs.php";
 include "./routes/Global.php";
+include "./routes/Properties.php";
+include "./routes/VacationRentals.php";
 
 $router->dispatchGlobal();
 

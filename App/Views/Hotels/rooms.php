@@ -1,9 +1,13 @@
+<?php if (!empty($hotel->rooms)) { ?>
 <div id="rooms"></div>
 <h4 class="mt-4"><strong><?=T::hotel?> <?=T::rooms?></strong></h4>
 <div class="row g-3">
    <?php foreach ($hotel->rooms as $room) {
-      // CONDITION TO CHECK IF IMAGE EXIST
-      (@getimagesize(root."uploads/".$room->img))?$img = root."uploads/".$room->img:$img = root."assets/img/hotel.jpg";
+      $roomImage = is_array($room->img) && !empty($room->img[0]) ? $room->img[0] : '';
+      $roomImagePath = root . 'uploads/' . $roomImage;
+      $img = $roomImage !== '' && @getimagesize($roomImagePath)
+         ? $roomImagePath
+         : root . 'assets/img/hotel.jpg';
       ?>
    <?php foreach($room->options as $opt => $options){ ?>
    <div class="col-md-4">
@@ -21,7 +25,8 @@
                            class="w-100 h-100"
                            src="<?=$img?>" alt="room"
                            style="object-fit: cover;">
-                     </div>
+                      </div>
+                      <?php } ?>
                   </div>
                </div>
                <!-- images counter  -->
@@ -75,7 +80,51 @@
                </div>
             </div>
          </div>
-         <form action="<?=root?>hotels/booking" method="POST">
+         
+          <!-- AVAILABILITY STATUS FOR STAYINGAPI HOTELS -->
+          <?php 
+          $hasStayingApi = !empty($hotel->stayingapi_platform) && (!empty($hotel->stayingapi_listing_id) || !empty($hotel->stayingapi_url));
+          $checkin = $meta['checkin'] ?? '';
+          $checkout = $meta['checkout'] ?? '';
+          
+          // Convert DD-MM-YYYY to YYYY-MM-DD for date inputs
+          $checkinInput = $checkin;
+          $checkoutInput = $checkout;
+          if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $checkin)) {
+              $parts = explode('-', $checkin);
+              $checkinInput = "$parts[2]-$parts[1]-$parts[0]";
+          }
+          if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $checkout)) {
+              $parts = explode('-', $checkout);
+              $checkoutInput = "$parts[2]-$parts[1]-$parts[0]";
+          }
+          ?>
+         
+
+          <div class="row my-2">
+             <div class="col-12">
+                <div id="availability_status_<?=$room->id?>_<?=$opt?>" class="d-flex align-items-center gap-2">
+                   <span class="badge bg-warning text-dark fw-bold fs-6">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                      Checking availability...
+                   </span>
+                </div>
+             </div>
+          </div>
+
+         
+           <!-- DATE INPUTS + CHECK AVAILABILITY (STAYINGAPI OR INVENTORY) -->
+           <div class="row g-2 mt-1">
+              <div class="col-md-6"><input type="date" id="ci_<?=$room->id?>_<?=$opt?>" class="form-control" placeholder="Check-in" value="<?=$checkinInput?>"></div>
+              <div class="col-md-6"><input type="date" id="co_<?=$room->id?>_<?=$opt?>" class="form-control" placeholder="Check-out" value="<?=$checkoutInput?>"></div>
+           </div>
+           <div class="row g-2 mt-1">
+              <div class="col-md-12">
+                 <button type="button" class="btn btn-outline-secondary fw-bold w-100" onclick="checkAvailability(<?=$room->id?>, <?=$opt?>, <?= (int)$hotel->id ?>)">Check availability</button>
+              </div>
+           </div>
+           
+         <form action="<?=root?>hotels/booking" method="POST" id="booking_form_<?=$room->id?>_<?=$opt?>">
             <!-- 1  -->
             <?php if ($options->breakfast==1){?>
             <div class="text-primary">
@@ -111,27 +160,25 @@
             <!-- show more  -->
             <hr class="my-1 mt-3">
             <div class="row g-2">
-               <div class="col-md-6">
-                  <select name="room_quantity" class="form-select px-4 py-2 mt-2 h-100 border" style="height:52px">
-                     <?php
-                        (isset($options->quantity))?$quantity=$options->quantity:$quantity=1;
-                        for (
-                        $i = 1;
-                        $i <= $quantity;
-                        $i++){
-                           
-                        ?>
-                     <option class="" value="<?=$i?>"><?=$i?> - <?=currency?> <?=$i * $options->price ?></option>
-                     <?php } ?>
-                  </select>
-               </div>
-               <div class="col-md-6">
-                  <button type="submit" class="btn btn-primary fw-bold w-100 mt-2 h-100" type="button">
-                     <!-- <?=currency?> <?=$options->price?>
-                        <small class="d-block"><?=T::booknow?></small> -->
+<div class="col-md-6">
+                   <select name="room_quantity" class="form-select px-4 py-2 mt-2 h-100 border" style="height:52px" id="room_qty_<?=$room->id?>_<?=$opt?>">
+                      <?php
+                         $quantity = 10;
+                         for (
+                         $i = 1;
+                         $i <= $quantity;
+                         $i++){
+                            
+                         ?>
+                      <option class="" value="<?=$i?>"><?=$i?> - <?=currency?> <?=$i * $options->price ?></option>
+                      <?php } ?>
+                   </select>
+                </div>
+                <div class="col-md-6">
+                   <button type="submit" class="btn btn-primary fw-bold w-100 mt-2 h-100" id="book_now_btn_<?=$room->id?>_<?=$opt?>">
                      <?=T::booknow?>
-                  </button>
-               </div>
+                   </button>
+                </div>
             </div>
             <?php
                $payload = [
@@ -164,8 +211,10 @@
                "children_ages" => "",
                "cancellation_policy" => $hotel->cancellation,
                "room_data" => $room->options[0],
+               "rooms" => $meta['rooms'],
+               "managed_inventory" => !empty($options->managed_inventory),
                ];
-
+   
                ?>
             <input name="payload" type="hidden" value="<?php echo base64_encode(json_encode($payload)) ?>">
          </form>
@@ -175,3 +224,101 @@
    <?php } ?>
    <?php } ?>
 </div>
+
+<script>
+function checkAvailability(roomId, optIndex, hotelId) {
+    var ci = document.getElementById('ci_' + roomId + '_' + optIndex).value;
+    var co = document.getElementById('co_' + roomId + '_' + optIndex).value;
+    if (!ci || !co) return alert('Please select check-in and check-out dates');
+    
+    var statusEl = document.getElementById('availability_status_' + roomId + '_' + optIndex);
+    var btn = document.getElementById('book_now_btn_' + roomId + '_' + optIndex);
+    
+    // Check if elements exist (they might not if hotel doesn't have StayingAPI configured)
+    if (!statusEl) {
+        console.log('Status element not found - hotel may not have StayingAPI configured');
+        return;
+    }
+    if (!btn) {
+        console.log('Button element not found');
+        return;
+    }
+    
+    statusEl.innerHTML = '<span class="badge bg-warning text-dark fw-bold fs-6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Checking availability...</span>';
+    btn.disabled = true;
+    btn.innerHTML = 'Checking...';
+    
+    var fd = new FormData();
+    fd.append('hotel_id', hotelId);
+    fd.append('room_id', roomId);
+    fd.append('checkin', ci);
+    fd.append('checkout', co);
+    
+    fetch('<?=root?>api/hotel_stayingapi_availability', {method: 'POST', body: fd})
+        .then(r => {
+            console.log('Response status:', r.status, r.statusText);
+            if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + r.statusText);
+            return r.text().then(text => {
+                console.log('Raw response:', text);
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    console.error('JSON parse error:', e, 'Response:', text);
+                    throw new Error('Invalid JSON response');
+                }
+            });
+        })
+        .then(data => {
+            console.log('Parsed response:', data);
+            var isAvailable = true;
+            // Inventory-based response: {status, available, data:[{room_id, available, blocked_dates}]}
+            if (data.available === false) {
+                isAvailable = false;
+            }
+            // StayingAPI response: {data: [{dates: [{available, bookable}]}]}
+            else if (data.data && Array.isArray(data.data)) {
+                data.data.forEach(function(platformData) {
+                    if (platformData.dates && Array.isArray(platformData.dates)) {
+                        platformData.dates.forEach(function(dateInfo) {
+                            if (!dateInfo.available || !dateInfo.bookable) {
+                                isAvailable = false;
+                            }
+                        });
+                    }
+                });
+            } else if (data.status === false) {
+                // API returned an error
+                isAvailable = false;
+            }
+            
+            if (isAvailable) {
+                statusEl.innerHTML = '<span class="badge bg-success fw-bold fs-6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Available for your dates</span>';
+                btn.disabled = false;
+                btn.innerHTML = '<?=T::booknow?>';
+                btn.className = 'btn btn-primary fw-bold w-100 mt-2 h-100';
+            } else {
+                statusEl.innerHTML = '<span class="badge bg-danger fw-bold fs-6"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Not available for your dates</span>';
+                btn.disabled = true;
+                btn.innerHTML = '<?=T::not_available?>';
+                btn.className = 'btn btn-secondary fw-bold w-100 mt-2 h-100';
+            }
+        })
+        .catch(function(err) {
+            console.error('Availability check error:', err);
+            statusEl.innerHTML = '<span class="badge bg-danger fw-bold fs-6">Error: ' + err.message + '</span>';
+            btn.disabled = false;
+            btn.innerHTML = '<?=T::booknow?>';
+        });
+}
+
+// Auto-check availability on page load when dates are preset
+document.addEventListener('DOMContentLoaded', function() {
+    <?php foreach ($hotel->rooms as $room) {
+        foreach($room->options as $opt => $options) {
+            if (!empty($checkin) && !empty($checkout)) {
+                echo "checkAvailability({$room->id}, {$opt}, {$hotel->id});";
+            }
+        }
+    } ?>
+});
+</script>

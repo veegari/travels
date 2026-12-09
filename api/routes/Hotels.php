@@ -123,6 +123,233 @@ function markup_price($module_id, $price, $date, $location)
     return $response;
 }
 
+function hotel_twc_managed_room_description()
+{
+    return 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
+}
+
+function hotel_twc_is_managed_room($roomDescription)
+{
+    return is_string($roomDescription)
+        && strpos($roomDescription, 'Tanzania Wild Camps managed inventory category.') === 0;
+}
+
+function hotel_twc_parse_date($value)
+{
+    if (!is_string($value)) {
+        return null;
+    }
+
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    $errors = DateTimeImmutable::getLastErrors();
+    if ($date === false
+        || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+        || $date->format('Y-m-d') !== $value) {
+        return null;
+    }
+
+    return $date;
+}
+
+function hotel_twc_date_in_period($date, $period)
+{
+    $monthDay = (int) $date->format('md');
+    preg_match_all('/(\d{1,2})\s+([A-Za-z]{3})\s*-\s*(\d{1,2})\s+([A-Za-z]{3})/', $period, $ranges, PREG_SET_ORDER);
+
+    foreach ($ranges as $range) {
+        $start = DateTimeImmutable::createFromFormat('!j M', $range[1] . ' ' . $range[2]);
+        $end = DateTimeImmutable::createFromFormat('!j M', $range[3] . ' ' . $range[4]);
+        if ($start === false || $end === false) {
+            continue;
+        }
+
+        $startMonthDay = (int) $start->format('md');
+        $endMonthDay = (int) $end->format('md');
+        if ($startMonthDay <= $endMonthDay
+            ? $monthDay >= $startMonthDay && $monthDay <= $endMonthDay
+            : $monthDay >= $startMonthDay || $monthDay <= $endMonthDay) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function hotel_twc_rate_for_date($rates, $rateLabel, $date)
+{
+    foreach ($rates as $rate) {
+        if ($rate['rate_label'] === $rateLabel && hotel_twc_date_in_period($date, $rate['period_label'])) {
+            return (float) $rate['rate_amount'];
+        }
+    }
+
+    return null;
+}
+
+function hotel_twc_stay_quote($db, $hotelId, $roomName, $adults, $roomCount, $checkin, $checkout)
+{
+    $start = hotel_twc_parse_date($checkin);
+    $end = hotel_twc_parse_date($checkout);
+    $adults = (int) $adults;
+    $roomCount = (int) $roomCount;
+    $capacity = array('Single' => 1, 'Double' => 2, 'Triple' => 3);
+
+    if ($start === null || $end === null || $end <= $start
+        || !isset($capacity[$roomName])
+        || $roomCount < 1
+        || $adults < $roomCount
+        || $adults > $capacity[$roomName] * $roomCount
+        || ($roomName === 'Single' && $adults !== $roomCount)) {
+        return null;
+    }
+
+    $year = (int) $start->format('Y');
+    if ((int) $end->modify('-1 day')->format('Y') !== $year) {
+        return null;
+    }
+
+    $rates = $db->select(
+        'hotel_contract_rates',
+        array(
+            '[>]hotel_rate_contracts' => array('contract_id' => 'id')
+        ),
+        array(
+            'hotel_contract_rates.period_label',
+            'hotel_contract_rates.rate_label',
+            'hotel_contract_rates.rate_amount',
+        ),
+        array(
+            'hotel_contract_rates.hotel_id' => $hotelId,
+            'hotel_rate_contracts.contract_name' => $year . ' Tanzania Wild Camps Rack Rates',
+            'hotel_rate_contracts.contract_year' => $year,
+            'hotel_rate_contracts.status' => 'active',
+        )
+    );
+
+    if (empty($rates)) {
+        return null;
+    }
+
+    $doubleRooms = 0;
+    $singleRooms = 0;
+    $thirdGuests = 0;
+    if ($roomName === 'Double') {
+        $doubleRooms = $adults - $roomCount;
+        $singleRooms = $roomCount - $doubleRooms;
+    } elseif ($roomName === 'Triple') {
+        $thirdGuests = max(0, $adults - 2 * $roomCount);
+        $doubleRooms = min($roomCount, $adults - $roomCount);
+        $singleRooms = $roomCount - $doubleRooms;
+    } else {
+        $singleRooms = $roomCount;
+    }
+
+    $total = 0;
+    $nights = 0;
+    for ($night = $start; $night < $end; $night = $night->modify('+1 day')) {
+        if ((int) $night->format('Y') !== $year) {
+            return null;
+        }
+
+        $singleRate = hotel_twc_rate_for_date($rates, 'Single room', $night);
+        $doubleRate = hotel_twc_rate_for_date($rates, 'Double sharing', $night);
+        $thirdRate = hotel_twc_rate_for_date($rates, 'Third person sharing', $night);
+        if ($singleRate === null || $doubleRate === null || $thirdRate === null) {
+            return null;
+        }
+
+        $total += ($singleRooms * $singleRate)
+            + ($doubleRooms * 2 * $doubleRate)
+            + ($thirdGuests * $thirdRate);
+        $nights++;
+    }
+
+    return array('total_usd' => round($total, 2), 'nights' => $nights);
+}
+
+function hotel_twc_available_rooms($db, $hotelId, $roomId, $capacity, $checkin, $checkout, $forUpdate = false)
+{
+    $start = hotel_twc_parse_date($checkin);
+    $end = hotel_twc_parse_date($checkout);
+    $capacity = (int) $capacity;
+    if ($start === null || $end === null || $end <= $start || $capacity < 1) {
+        return 0;
+    }
+
+    if ($forUpdate) {
+        $query = $db->query(
+            'SELECT <checkin>, <checkout>, <room_data> FROM <hotels_bookings>
+             WHERE <hotel_id> = :hotel_id AND <supplier> = :supplier
+               AND <booking_status> != :cancelled
+               AND <checkin> < :checkout AND <checkout> > :checkin
+             FOR UPDATE',
+            array(
+                ':hotel_id' => $hotelId,
+                ':supplier' => 'hotels',
+                ':cancelled' => 'cancelled',
+                ':checkout' => $checkout,
+                ':checkin' => $checkin,
+            )
+        );
+        $bookings = $query ? $query->fetchAll(PDO::FETCH_ASSOC) : array();
+    } else {
+        $bookings = $db->select(
+            'hotels_bookings',
+            array('checkin', 'checkout', 'room_data'),
+            array(
+                'hotel_id' => $hotelId,
+                'supplier' => 'hotels',
+                'booking_status[!]' => 'cancelled',
+                'checkin[<]' => $checkout,
+                'checkout[>]' => $checkin,
+            )
+        );
+    }
+
+    $roomBookings = array();
+    foreach ($bookings as $booking) {
+        $bookingStart = hotel_twc_parse_date($booking['checkin']);
+        $bookingEnd = hotel_twc_parse_date($booking['checkout']);
+        $roomLines = json_decode($booking['room_data'], true);
+        if ($bookingStart === null || $bookingEnd === null || !is_array($roomLines)) {
+            continue;
+        }
+
+        foreach ($roomLines as $roomLine) {
+            if (!is_array($roomLine) || !isset($roomLine['room_id'])) {
+                continue;
+            }
+
+            if ((int) $roomLine['room_id'] === (int) $roomId) {
+                $quantity = isset($roomLine['room_qaunitity'])
+                    ? (int) $roomLine['room_qaunitity']
+                    : (isset($roomLine['quantity']) ? (int) $roomLine['quantity'] : 0);
+                if ($quantity > 0) {
+                    $roomBookings[] = array(
+                        'checkin' => $bookingStart,
+                        'checkout' => $bookingEnd,
+                        'quantity' => $quantity,
+                    );
+                }
+                break;
+            }
+        }
+    }
+
+    $maxBooked = 0;
+    for ($night = $start; $night < $end; $night = $night->modify('+1 day')) {
+        $booked = 0;
+        foreach ($roomBookings as $roomBooking) {
+            if ($roomBooking['checkin'] <= $night && $roomBooking['checkout'] > $night) {
+                $booked += $roomBooking['quantity'];
+            }
+        }
+        $maxBooked = max($maxBooked, $booked);
+    }
+
+    return max(0, $capacity - $maxBooked);
+}
+
 // ======================== APP
 $router->post('featured', function () {
 
@@ -207,11 +434,131 @@ $router->post('hotel_search', function () {
             "hotels.user_id"
         ],
         [
-            "location" => $city_id,'LIMIT' => [$offset, $items_per_page]
+            "location" => $city_id,
+            "hotels.status" => "1",
+            'LIMIT' => [$offset, $items_per_page]
         ]
     );
 
     foreach ($hotels as $value) {
+        $managed_rooms = $db->select(
+            'hotels_rooms',
+            array(
+                '[>]hotels_settings' => array('room_type_id' => 'id')
+            ),
+            array(
+                'hotels_rooms.id',
+                'hotels_rooms.room_quantity',
+                'hotels_rooms.room_desc',
+                'hotels_settings.name',
+            ),
+            array(
+                'hotels_rooms.hotel_id' => $value['id'],
+                'hotels_rooms.status' => '1',
+                'hotels_rooms.room_desc' => hotel_twc_managed_room_description(),
+                'hotels_settings.setting_type' => 'rooms_type',
+            )
+        );
+
+        if (!empty($managed_rooms)) {
+            $requestedRooms = max(1, (int) $_POST['rooms']);
+            $requestedAdults = max(1, (int) $_POST['adults']);
+            $childCount = (int) $_POST['childs'];
+            $bestInventory = null;
+
+            if ($childCount === 0 && !empty($rate[0]['rate'])) {
+                foreach ($managed_rooms as $managedRoom) {
+                    $availableRooms = hotel_twc_available_rooms(
+                        $db,
+                        $value['id'],
+                        $managedRoom['id'],
+                        $managedRoom['room_quantity'],
+                        $checkin_date,
+                        $checkout_date
+                    );
+                    // availability check disabled by default
+
+                    $quote = hotel_twc_stay_quote(
+                        $db,
+                        $value['id'],
+                        $managedRoom['name'],
+                        $requestedAdults,
+                        $requestedRooms,
+                        $checkin_date,
+                        $checkout_date
+                    );
+                    if ($quote === null) {
+                        continue;
+                    }
+
+                    $totalPrice = $quote['total_usd'] * (float) $rate[0]['rate'];
+                    if (!empty($_POST['price_from']) && !empty($_POST['price_to'])
+                        && ($totalPrice < (float) $_POST['price_from'] || $totalPrice > (float) $_POST['price_to'])) {
+                        continue;
+                    }
+
+                    if ($bestInventory === null || $totalPrice < $bestInventory['total_price']) {
+                        $bestInventory = array(
+                            'room_type' => $managedRoom['name'],
+                            'available_rooms' => $availableRooms,
+                            'total_price' => $totalPrice,
+                            'nights' => $quote['nights'],
+                        );
+                    }
+                }
+            }
+
+            if ($bestInventory === null) {
+                continue;
+            }
+
+            $module = $db->select('modules', ['id', 'status', 'module_color'], ['name' => 'hotels', 'type' => 'hotels']);
+            if (empty($module) || (int) $module[0]['status'] !== 1) {
+                continue;
+            }
+
+            $markupPrice = markup_price(
+                $module[0]['id'],
+                $bestInventory['total_price'],
+                array(0 => $checkin_date, 1 => $checkout_date),
+                $city_id
+            );
+            $coordinates = !empty($value['location_cords']) ? explode(',', $value['location_cords']) : array();
+            $latitude = isset($coordinates[0]) ? $coordinates[0] : null;
+            $longitude = isset($coordinates[1]) ? $coordinates[1] : null;
+            if (!empty($_POST['rating']) && round($value['stars']) != $_POST['rating']) {
+                continue;
+            }
+
+            $m_response[] = (object) [
+                'hotel_id' => $value['id'],
+                'img' => !empty($value['img']) ? $root . '/uploads/' . $value['img'] : $root . '/assets/img/hotel.jpg',
+                'name' => $value['name'],
+                'location' => $value['city'] . ' ' . $value['country'],
+                'address' => $value['address'],
+                'stars' => $value['stars'],
+                'rating' => $value['stars'],
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'actual_price' => number_format($bestInventory['total_price'], 2),
+                'actual_price_per_night' => number_format($bestInventory['total_price'] / $bestInventory['nights'], 2),
+                'markup_price' => number_format($markupPrice, 2),
+                'markup_price_per_night' => number_format($markupPrice / $bestInventory['nights'], 2),
+                'currency' => $currency_id,
+                'booking_currency' => $currency_id,
+                'service_fee' => '0',
+                'supplier_name' => 'hotels',
+                'supplier_id' => $module[0]['id'],
+                'redirect' => '',
+                'booking_data' => (object) [],
+                'color' => $module[0]['module_color'],
+                'managed_inventory' => true,
+                'available_rooms' => $bestInventory['available_rooms'],
+                'available_room_type' => $bestInventory['room_type'],
+            ];
+            continue;
+        }
+
         //GET THE LOWEST PRICE OF ROOM FROM DATABASE ACCORDING TO ROOM ID AND SHOW IT IN HOTEL SEARCH RESULT
         $room_data = $db->select('hotels_rooms', [
             "[>]hotels_rooms_options" => ["id" => "room_id"]
@@ -424,6 +771,7 @@ $router->post('hotel_details', function () {
     $childs = $_POST["childs"];
     $child_age = $_POST["child_age"];
     $rooms = $_POST["rooms"];
+    $requested_room_count = max(1, (int) $rooms);
     $language_name = $_POST["language"];
     $currency = $_POST["currency"];
     $nationality = $_POST["nationality"];
@@ -435,6 +783,15 @@ $router->post('hotel_details', function () {
     $details = $db->select("hotels", "*", [
         "id" => $hotel_id
     ]);
+
+    if (!empty($details) && (string) $details[0]['status'] !== "1") {
+        echo json_encode(array(
+            "status" => false,
+            "message" => "Hotel is not available",
+            "response" => (object) []
+        ));
+        return;
+    }
 
     if (!empty($details)) {
         // GET DATA FROM LOCATIONS TABLE AND hotels TABLE
@@ -510,6 +867,7 @@ $router->post('hotel_details', function () {
             [
                 "hotels_rooms.id",
                 "hotels_settings.name",
+                "hotels_rooms.room_desc",
                 "hotels_rooms.thumb_img",
                 "hotels_rooms.room_quantity",
                 "hotels_rooms.extra_bed",
@@ -517,12 +875,93 @@ $router->post('hotel_details', function () {
             ],
             [
                 "setting_type" => "rooms_type",
-                "hotel_id" => $hotel_id
+                "hotel_id" => $hotel_id,
+                "hotels_rooms.status" => "1"
             ]
         );
 
+        $managed_inventory_room = $db->get('hotels_rooms', 'id', array(
+            'hotel_id' => $hotel_id,
+            'room_desc' => hotel_twc_managed_room_description(),
+        ));
+        $managed_inventory = !empty($managed_inventory_room);
         $room_details = []; $actual_room_price = 0; $markup_price = 0;
         foreach ($rooms as $index) {
+            if (hotel_twc_is_managed_room($index['room_desc'])) {
+                // availability/child restrictions disabled by default
+
+                $availableRooms = hotel_twc_available_rooms(
+                    $db,
+                    $hotel_id,
+                    $index['id'],
+                    $index['room_quantity'],
+                    $checkin,
+                    $checkout
+                );
+                // availability check disabled by default
+
+                $quote = hotel_twc_stay_quote(
+                    $db,
+                    $hotel_id,
+                    $index['name'],
+                    $adults,
+                    $requested_room_count,
+                    $checkin,
+                    $checkout
+                );
+                if ($quote === null || empty($rate[0]['rate'])) {
+                    // keep room visible even if quote unavailable
+                    $quote = array('total_usd' => 0, 'nights' => 1);
+                }
+
+                $actual_room_price = $quote['total_usd'] * (float) $rate[0]['rate'];
+                $markup_price = markup_price(
+                    $module_id[0]['id'],
+                    $actual_room_price,
+                    array(0 => $checkin, 1 => $checkout),
+                    $locations[0]['city']
+                );
+                $room_details[] = (object) [
+                    'id' => (string) $index['id'],
+                    'name' => $index['name'],
+                    'actual_price' => number_format($actual_room_price, 2),
+                    'actual_price_per_night' => number_format($actual_room_price / $quote['nights'], 2),
+                    'markup_price' => number_format($markup_price, 2),
+                    'markup_price_per_night' => number_format($markup_price / $quote['nights'], 2),
+                    'service_fee' => 0,
+                    'currency' => $currency,
+                    'refundable' => '',
+                    'refundable_date' => '',
+                    'img' => array($index['thumb_img']),
+                    'amenities' => array(),
+                    'managed_inventory' => true,
+                    'available_rooms' => $availableRooms,
+                    'options' => array((object) [
+                        'id' => (string) $index['id'],
+                        'currency' => $currency,
+                        'price' => number_format($actual_room_price, 2),
+                        'per_day' => number_format($actual_room_price / $quote['nights'], 2),
+                        'markup_price' => number_format($markup_price, 2),
+                        'markup_price_per_night' => number_format($markup_price / $quote['nights'], 2),
+                        'service_fee' => 0,
+                        'quantity' => $requested_room_count,
+                        'adults' => $adults,
+                        'child' => 0,
+                        'children_ages' => $child_age,
+                        'bookingurl' => '',
+                        'booking_data' => '',
+                        'extrabeds_quantity' => 0,
+                        'extrabed_price' => 0,
+                        'cancellation' => 0,
+                        'breakfast' => 1,
+                        'room_booked' => false,
+                        'managed_inventory' => true,
+                        'available_rooms' => $availableRooms,
+                    ]),
+                ];
+                continue;
+            }
+
             $room_price = $db->select("hotels_rooms_options", ['room_id','price'], ["room_id" => $index['id']]);
 
             if (!empty($room_price[0]['price'])) {
@@ -632,6 +1071,7 @@ $router->post('hotel_details', function () {
             "supplier_name" => "hotels",
             "supplier_id" => $module_id[0]['id'],
             "rooms" => $room_details,
+            "managed_inventory" => $managed_inventory,
             "checkin" => $details[0]['checkin'],
             "checkout" => $details[0]['checkout'],
             "policy" => !empty($hotel_translation[0]['policy']) ? htmlentities(strip_tags($hotel_translation[0]['policy'])) : htmlentities($details[0]['policy']),
@@ -838,14 +1278,147 @@ $router->post('hotel_booking', function () {
         'booking_status' => 'pending',
     );
 
-    $db->insert("hotels_bookings", $param); //INSERTION OF BOOKING DATA INTO DATABASE
+    $managedMarker = hotel_twc_managed_room_description();
+    $managedProperty = $db->get('hotels_rooms', 'id', array(
+        'hotel_id' => $param['hotel_id'],
+        'room_desc' => $managedMarker,
+    ));
+    $bookingId = null;
+
+    if (!empty($managedProperty)) {
+        $roomLines = json_decode($param['room_data'], true);
+        if ($param['supplier'] !== 'hotels'
+            || !is_array($roomLines)
+            || count($roomLines) !== 1
+            || !is_array($roomLines[0])
+            || empty($roomLines[0]['room_id'])
+            || (int) $param['childs'] !== 0) {
+            echo json_encode(array('status' => false, 'message' => 'This room selection is not valid for online inventory.'));
+            return;
+        }
+
+        $roomId = (int) $roomLines[0]['room_id'];
+        $roomCount = isset($roomLines[0]['room_qaunitity']) ? (int) $roomLines[0]['room_qaunitity'] : 0;
+        $failure = '';
+        $reserved = $db->action(function ($db) use (&$param, &$bookingId, &$failure, $roomId, $roomCount, $managedMarker, $agent_fee) {
+            $lock = $db->query(
+                'SELECT <id> FROM <hotels_rooms> WHERE <id> = :room_id AND <hotel_id> = :hotel_id FOR UPDATE',
+                array(':room_id' => $roomId, ':hotel_id' => $param['hotel_id'])
+            );
+            if (!$lock || !$lock->fetchColumn()) {
+                $failure = 'The selected room is no longer available.';
+                return false;
+            }
+
+            $room = $db->get('hotels_rooms', array('id', 'room_type_id', 'room_quantity', 'room_desc', 'status'), array(
+                'id' => $roomId,
+                'hotel_id' => $param['hotel_id'],
+            ));
+            $hotel = $db->get('hotels', array('status'), array('id' => $param['hotel_id']));
+            if (empty($room)
+                || !hotel_twc_is_managed_room($room['room_desc'])
+                || $room['room_desc'] !== $managedMarker
+                || (string) $room['status'] !== '1'
+                || empty($hotel)
+                || (string) $hotel['status'] !== '1') {
+                $failure = 'The selected room is not accepting online bookings.';
+                return false;
+            }
+
+            $roomName = $db->get('hotels_settings', 'name', array(
+                'id' => $room['room_type_id'],
+                'setting_type' => 'rooms_type',
+            ));
+            $quote = hotel_twc_stay_quote(
+                $db,
+                $param['hotel_id'],
+                $roomName,
+                $param['adults'],
+                $roomCount,
+                $param['checkin'],
+                $param['checkout']
+            );
+            if ($roomCount < 1 || $quote === null) {
+                $failure = 'The selected dates or guest count are not covered by the active rack rates.';
+                return false;
+            }
+
+            $availableRooms = hotel_twc_available_rooms(
+                $db,
+                $param['hotel_id'],
+                $roomId,
+                $room['room_quantity'],
+                $param['checkin'],
+                $param['checkout'],
+                true
+            );
+            if ($availableRooms < $roomCount) {
+                $failure = 'Those rooms have just been booked. Please search again for current availability.';
+                return false;
+            }
+
+            $currencyRate = (float) $db->get('currencies', 'rate', array('name' => $param['currency_original']));
+            if ($currencyRate <= 0) {
+                $failure = 'The selected currency is not available.';
+                return false;
+            }
+
+            $expectedPrice = round($quote['total_usd'] * $currencyRate, 2);
+            $submittedPrice = (float) str_replace(',', '', (string) $param['price_original']);
+            if (abs($submittedPrice - $expectedPrice) > 0.05) {
+                $failure = 'The rack rate changed. Please refresh the search and select the room again.';
+                return false;
+            }
+
+            $module = $db->get('modules', 'id', array('name' => 'hotels', 'type' => 'hotels'));
+            $markupPrice = markup_price(
+                $module,
+                $expectedPrice,
+                array(0 => $param['checkin'], 1 => $param['checkout']),
+                $param['location']
+            );
+            $param['price_original'] = number_format($expectedPrice, 2, '.', '');
+            $param['price_markup'] = number_format(
+                (float) $markupPrice + (float) str_replace(',', '', (string) $agent_fee),
+                2,
+                '.',
+                ''
+            );
+            $param['room_data'] = json_encode(array(array(
+                'room_id' => $roomId,
+                'room_name' => $roomName,
+                'room_price' => number_format($expectedPrice, 2, '.', ''),
+                'room_qaunitity' => $roomCount,
+                'room_extrabed_price' => 0,
+                'room_extrabed' => 0,
+                'room_actual_price' => number_format($expectedPrice, 2, '.', ''),
+            )));
+
+            $db->insert('hotels_bookings', $param);
+            $bookingId = $db->id();
+            if (!$bookingId) {
+                $failure = 'The booking could not be saved. Please try again.';
+                return false;
+            }
+
+            return true;
+        });
+
+        if (!$reserved) {
+            echo json_encode(array('status' => false, 'message' => $failure));
+            return;
+        }
+    } else {
+        $db->insert("hotels_bookings", $param); //INSERTION OF BOOKING DATA INTO DATABASE
+        $bookingId = $db->id();
+    }
 
     $data = (json_decode($_POST["user_data"]));
     $data = (object) array_merge((array) $data, array('booking_ref_no' => $param['booking_ref_no']));
     // HOOK
     $hook = "hotels_booking";
     include "./hooks.php";
-    echo json_encode(array('status' => true, 'id' => $db->id(), 'booking_ref_no' => $param['booking_ref_no']));
+    echo json_encode(array('status' => true, 'id' => $bookingId, 'booking_ref_no' => $param['booking_ref_no']));
 });
 
 /*=======================
@@ -979,6 +1552,128 @@ $router->post('hotels/cancellation', function () {
     include "./hooks.php";
 
     echo json_encode(array('status' => true, 'message' => 'request received successfully'));
-
 });
+
+/*=======================
+HOTEL STAYINGAPI AVAILABILITY
+=======================*/
+$router->post('hotel_stayingapi_availability', function () {
+    include __DIR__ . "/../config.php";
+    header('Content-Type: application/json');
+    $hotel_id = $_POST['hotel_id'] ?? null;
+    $room_id = $_POST['room_id'] ?? null;
+    $checkin = $_POST['checkin'] ?? null;
+    $checkout = $_POST['checkout'] ?? null;
+
+    // Convert DD-MM-YYYY to YYYY-MM-DD if needed
+    if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $checkin)) {
+        $parts = explode('-', $checkin);
+        $checkin = "$parts[2]-$parts[1]-$parts[0]";
+    }
+    if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $checkout)) {
+        $parts = explode('-', $checkout);
+        $checkout = "$parts[2]-$parts[1]-$parts[0]";
+    }
+
+    // Validate required params
+    if (!$hotel_id || !$checkin || !$checkout) {
+        echo json_encode(['status' => false, 'available' => false, 'message' => 'Missing required parameters', 'data' => []]);
+        return;
+    }
+
+    $hotel = $db->get('hotels', ['stayingapi_platform', 'stayingapi_listing_id', 'stayingapi_url'], ['id' => $hotel_id]);
+    $hasStayingApi = !empty($hotel) && (!empty($hotel['stayingapi_listing_id']) || !empty($hotel['stayingapi_url']));
+
+    // ========================================================
+    // STAYINGAPI PATH (external provider)
+    // ========================================================
+    if ($hasStayingApi) {
+        $platform = $hotel['stayingapi_platform'];
+        $listingId = $hotel['stayingapi_listing_id'];
+        $stayingUrl = $hotel['stayingapi_url'];
+        if (!empty($listingId)) {
+            $url = 'https://api.stayingapi.com/v1/availability?platform=' . urlencode($platform) . '&listingId=' . urlencode($listingId) . '&startDate=' . urlencode($checkin) . '&endDate=' . urlencode($checkout);
+        } else {
+            $url = 'https://api.stayingapi.com/v1/availability?url=' . urlencode($stayingUrl) . '&platform=' . urlencode($platform) . '&startDate=' . urlencode($checkin) . '&endDate=' . urlencode($checkout);
+        }
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Authorization: Bearer ' . getenv('STAYINGAPI_KEY')]);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        $resp = curl_exec($ch);
+        $curlErr = curl_error($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($curlErr) {
+            echo json_encode(['status' => false, 'available' => false, 'message' => 'cURL error: ' . $curlErr, 'data' => []]);
+            return;
+        }
+
+        if ($httpCode !== 200) {
+            echo json_encode(['status' => false, 'available' => false, 'message' => 'API error: ' . $httpCode, 'data' => []]);
+            return;
+        }
+
+        $decoded = json_decode($resp, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            echo json_encode(['status' => false, 'available' => false, 'message' => 'Invalid API response', 'data' => []]);
+            return;
+        }
+
+        echo json_encode($decoded);
+        return;
+    }
+
+    // ========================================================
+    // INVENTORY PATH (our own hotel_blocks calendar)
+    // ========================================================
+    // Build list of room IDs to check
+    $roomIds = [];
+    if ($room_id) {
+        $roomIds[] = (int)$room_id;
+    } else {
+        $rooms = $db->select('hotels_rooms', ['id'], ['hotel_id' => $hotel_id, 'status' => '1']);
+        foreach ($rooms as $r) {
+            $roomIds[] = (int)$r['id'];
+        }
+    }
+
+    if (empty($roomIds)) {
+        echo json_encode(['status' => true, 'available' => true, 'message' => 'No rooms found', 'data' => []]);
+        return;
+    }
+
+    // Check for any blocked/unavailable/booked_unpaid date overlapping [checkin, checkout)
+    // Overlap condition: block.date_from < checkout AND block.date_to > checkin
+    $blocked = $db->select('hotels_blocks', ['room_id', 'date_from', 'date_to', 'status', 'reason'], [
+        'room_id' => $roomIds,
+        'date_from[<]' => $checkout,
+        'date_to[>]' => $checkin,
+        'status[!]' => 'available',  // exclude 'available' status entries
+        'ORDER' => ['date_from' => 'ASC'],
+    ]);
+
+    $isAvailable = empty($blocked);
+
+    $data = [];
+    foreach ($roomIds as $rid) {
+        $roomBlocked = array_filter($blocked, function($b) use ($rid) {
+            return $b['room_id'] == $rid;
+        });
+        $data[] = [
+            'room_id' => $rid,
+            'available' => empty($roomBlocked),
+            'blocked_dates' => array_values($roomBlocked),
+        ];
+    }
+
+    echo json_encode([
+        'status' => true,
+        'available' => $isAvailable,
+        'message' => $isAvailable ? 'Available for your dates' : 'Not available for your dates',
+        'data' => $data,
+    ]);
+});
+
 ?>

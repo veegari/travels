@@ -91,6 +91,10 @@ foreach ($pages as $p => $i) {
         exit;
     }
 }
+if ($url_name == "vacation_rental_bookings" && !isset($user_permissions->vacation_rentals->page_access)) {
+    REDIRECT("./login-logout.php");
+    exit;
+}
 if (isset($user_permissions->$url_name->add)) {
     $permission_add = 1;
 }
@@ -104,6 +108,9 @@ if (isset($user_permissions->$url_name->view)) {
 }
 if (isset($user_permissions->$url_name->delete)) {
     $permission_delete = 1;
+}
+if ($url_name == "vacation_rental_bookings" && isset($user_permissions->vacation_rentals->edit)) {
+    $permission_edit = 1;
 }
 
 $params = array("status" => 1);
@@ -120,6 +127,8 @@ if($module->type == "flights" && $module->status == 1 && $module->name =="flight
 if($module->type == "hotels" && $module->status == 1 && $module->name =="hotels"){$hotels_active = 1;}
 if($module->type == "tours" && $module->status == 1 && $module->name =="tours"){$tours_active = 1;}
 if($module->type == "cars" && $module->status == 1 && $module->name =="cars"){$cars_active = 1;}
+if($module->type == "properties" && $module->status == 1 && $module->name =="properties"){$properties_active = 1;}
+if($module->type == "vacation_rentals" && $module->status == 1 && $module->name =="vacation_rentals"){$vacation_rentals_active = 1;}
 if($module->type == "extra" && $module->status == 1 && $module->name =="blog"){$blog_active = 1;}
 
 } ?>
@@ -893,6 +902,32 @@ if($module->type == "extra" && $module->status == 1 && $module->name =="blog"){$
                 </div>
             </li>
         <?php } }?>
+
+    <!--===================================================================================== CARS -->
+
+    <?php if (isset($user_permissions->properties->page_access) && !empty($properties_active) && $properties_active == 1) { ?>
+    <li class="mb-0">
+        <a class="loadeffect text-start btn btn-outline-light btn-toggle collapsed w-100 gap-3 <?php if ($url_name == 'properties') { echo 'active'; } ?>" href="./properties.php">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            Properties
+        </a>
+    </li>
+    <?php } ?>
+
+    <?php if (isset($user_permissions->vacation_rentals->page_access) && !empty($vacation_rentals_active) && $vacation_rentals_active == 1) { ?>
+    <li class="mb-0">
+        <a class="loadeffect text-start btn btn-outline-light btn-toggle collapsed w-100 gap-3 <?php if (in_array($url_name, array('vacation_rentals', 'vacation_rental_bookings'), true)) { echo 'active'; } ?>" href="./vacation_rentals.php">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V21H3z"/>
+                <path d="M9 21v-6h6v6M7 10h.01M17 10h.01"/>
+            </svg>
+            Vacation Rentals
+        </a>
+        <a class="loadeffect link-light d-block ps-5 py-2 <?php if ($url_name == 'vacation_rental_bookings') { echo 'active'; } ?>" href="./vacation_rental_bookings.php">Booking requests</a>
+    </li>
+    <?php } ?>
 
     <!--===================================================================================== CARS -->
 

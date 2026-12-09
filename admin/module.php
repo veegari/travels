@@ -89,7 +89,7 @@ if ($module->status == 1) { $check = "checked"; } else { $check = ""; }
 
                     <div class="tab-content form-horizontal">
                         
-                    <?php if ($module->name == "hotels" || $module->name == "flights" || $module->name == "tours" || $module->name == "cars" || $module->name == "visa"){?>
+                    <?php if ($module->name == "hotels" || $module->name == "flights" || $module->name == "tours" || $module->name == "cars" || $module->name == "visa" || $module->name == "properties" || $module->name == "vacation_rentals"){?>
                     
                     <input type="hidden" value="" name="c1" >
                     <input type="hidden" value="" name="c2" >

@@ -24,6 +24,7 @@ $module_status = array_intersect_key($modules, $temp_module);
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/gh/codeqasim/cdn@main/scripts.js"></script>
     <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/app.css">
@@ -33,7 +34,7 @@ $module_status = array_intersect_key($modules, $temp_module);
         <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/rtl.css">
     <?php endif; ?>
     <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/theme.css">
-    <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/phptravels-modern.css?v=7">
+    <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/phptravels-modern.css?v=42">
     <?php if (!empty($_SESSION['theme'])): ?>
         <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/themes/<?=$_SESSION['theme']?>.css">
     <?php endif; ?>
@@ -54,8 +55,9 @@ require_once "App/Views/DemoContent.php";
         <div class="container">
             <!-- logo  -->
             <div class="d-flex">
-                <a href="<?=root?>" class="fadeout navbar-brand m-0 py-2 px-2 rounded-2">
-                    <img class="logo p-1 rounded" style="max-width: 140px;max-height: 50px;" src="<?=root?>uploads/global/logo.png" alt="logo">
+                <a href="<?=root?>" class="fadeout navbar-brand pt-brand m-0 py-2 px-2 rounded-2" aria-label="Umepata home">
+                <img class="logo rounded" src="<?=root?>assets/img/umepata-logo.png?v=3" alt="Umepata">
+                <span class="pt-brand-tagline">Find it <b>·</b> Book it <b>·</b> Experience it</span>
                 </a>
             </div>
 
@@ -87,6 +89,8 @@ require_once "App/Views/DemoContent.php";
                                         case 'flights': $text = T::flights; $link = 'flights'; break;
                                         case 'tours': $text = T::tours; $link = 'tours'; break;
                                         case 'cars': $text = T::cars; $link = 'cars'; break;
+                                        case 'properties': $text = 'Properties'; $link = 'properties'; break;
+                                        case 'vacation_rentals': $text = 'Vacation Rentals'; $link = 'vacation-rentals'; break;
                                         case 'visa': $text = T::visa; $link = 'visa'; break;
                                         case 'extra': $text = T::blog; $link = 'blogs'; break;
                                         default: continue 2;

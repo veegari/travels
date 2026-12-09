@@ -289,7 +289,62 @@ $router->post('(hotels)/booking', function($nav_menu) {
 
     CSRF();
     $hashed = json_decode(base64_decode($_REQUEST['payload']));
-    $hashed->room_quantity=($_POST['room_quantity']);
+    $hashed->room_quantity = ($_POST['room_quantity']);
+
+// CHECK STAYINGAPI AVAILABILITY IF CONFIGURED
+    if (!empty($hashed->hotel_id) && !empty($hashed->checkin) && !empty($hashed->checkout)) {
+        $params = array(
+            'hotel_id' => $hashed->hotel_id,
+            'room_id' => !empty($hashed->room_id) ? $hashed->room_id : null,
+            'checkin' => $hashed->checkin,
+            'checkout' => $hashed->checkout
+        );
+        $RESPONSE = POST('api/hotel_stayingapi_availability', $params);
+        
+        if (isset($RESPONSE->status) && $RESPONSE->status === false) {
+            // API error - treat as unavailable
+            $_SESSION['hotel_booking_error'] = 'The selected room is no longer available for these dates. Please search again for current availability.';
+            $hotel_slug = strtolower(str_replace(' ', '-', $hashed->hotel_name));
+            $detail_url = root . 'hotel/' . $hashed->hotel_id . '/' . $hotel_slug . '/'
+                . $hashed->checkin . '/' . $hashed->checkout . '/' . max(1, (int) $hashed->rooms) . '/'
+                . $hashed->adults . '/' . $hashed->childs . '/' . $hashed->nationality . '/'
+                . $hashed->supplier_name;
+            REDIRECT($detail_url);
+            return;
+        }
+        
+        $isAvailable = true;
+        
+        // Parse StayingAPI response: data[0].dates array with available/bookable per date
+        if (isset($RESPONSE->data) && is_array($RESPONSE->data)) {
+            foreach ($RESPONSE->data as $platformData) {
+                if (isset($platformData->dates) && is_array($platformData->dates)) {
+                    foreach ($platformData->dates as $dateInfo) {
+                        // All dates must be both available AND bookable
+                        if (empty($dateInfo->available) || empty($dateInfo->bookable)) {
+                            $isAvailable = false;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        } elseif (isset($RESPONSE->available)) {
+            $isAvailable = (bool)$RESPONSE->available;
+        } elseif (isset($RESPONSE->status) && ($RESPONSE->status === 'available' || $RESPONSE->status === true)) {
+            $isAvailable = true;
+        }
+        
+        if (!$isAvailable) {
+            $_SESSION['hotel_booking_error'] = 'The selected room is no longer available for these dates. Please search again for current availability.';
+            $hotel_slug = strtolower(str_replace(' ', '-', $hashed->hotel_name));
+            $detail_url = root . 'hotel/' . $hashed->hotel_id . '/' . $hotel_slug . '/'
+                . $hashed->checkin . '/' . $hashed->checkout . '/' . max(1, (int) $hashed->rooms) . '/'
+                . $hashed->adults . '/' . $hashed->childs . '/' . $hashed->nationality . '/'
+                . $hashed->supplier_name;
+            REDIRECT($detail_url);
+            return;
+        }
+    }
 
     // META DETAILS
     $meta = array(
@@ -316,6 +371,61 @@ $router->post('(hotels)/book', function() {
 
     CSRF();
     $payload = json_decode(base64_decode($_POST['payload']));
+
+    // FINAL STAYINGAPI AVAILABILITY CHECK BEFORE BOOKING
+    if (!empty($payload->hotel_id) && !empty($payload->checkin) && !empty($payload->checkout)) {
+        $params = array(
+            'hotel_id' => $payload->hotel_id,
+            'room_id' => !empty($payload->room_id) ? $payload->room_id : null,
+            'checkin' => $payload->checkin,
+            'checkout' => $payload->checkout
+        );
+        $RESPONSE = POST('api/hotel_stayingapi_availability', $params);
+        
+        if (isset($RESPONSE->status) && $RESPONSE->status === false) {
+            // API error - treat as unavailable
+            $_SESSION['hotel_booking_error'] = 'The selected room is no longer available for these dates. Please search again for current availability.';
+            $hotel_slug = strtolower(str_replace(' ', '-', $payload->hotel_name));
+            $detail_url = root . 'hotel/' . $payload->hotel_id . '/' . $hotel_slug . '/'
+                . $payload->checkin . '/' . $payload->checkout . '/' . max(1, (int) $payload->rooms) . '/'
+                . $payload->adults . '/' . $payload->childs . '/' . $payload->nationality . '/'
+                . $payload->supplier_name;
+            REDIRECT($detail_url);
+            return;
+        }
+        
+        $isAvailable = true;
+        
+        // Parse StayingAPI response: data[0].dates array with available/bookable per date
+        if (isset($RESPONSE->data) && is_array($RESPONSE->data)) {
+            foreach ($RESPONSE->data as $platformData) {
+                if (isset($platformData->dates) && is_array($platformData->dates)) {
+                    foreach ($platformData->dates as $dateInfo) {
+                        // All dates must be both available AND bookable
+                        if (empty($dateInfo->available) || empty($dateInfo->bookable)) {
+                            $isAvailable = false;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        } elseif (isset($RESPONSE->available)) {
+            $isAvailable = (bool)$RESPONSE->available;
+        } elseif (isset($RESPONSE->status) && ($RESPONSE->status === 'available' || $RESPONSE->status === true)) {
+            $isAvailable = true;
+        }
+        
+        if (!$isAvailable) {
+            $_SESSION['hotel_booking_error'] = 'The selected room is no longer available for these dates. Please search again for current availability.';
+            $hotel_slug = strtolower(str_replace(' ', '-', $payload->hotel_name));
+            $detail_url = root . 'hotel/' . $payload->hotel_id . '/' . $hotel_slug . '/'
+                . $payload->checkin . '/' . $payload->checkout . '/' . max(1, (int) $payload->rooms) . '/'
+                . $payload->adults . '/' . $payload->childs . '/' . $payload->nationality . '/'
+                . $payload->supplier_name;
+            REDIRECT($detail_url);
+            return;
+        }
+    }
 
     if (!empty($_POST['user']['address'])){ $address = $_POST['user']['address']; } else { $address = ""; }
     if (!empty($_POST['agent_fee'])){ $agent_fee = $_POST['agent_fee']; } else { $agent_fee = ""; }
@@ -420,10 +530,20 @@ $router->post('(hotels)/book', function() {
     // FINAL BOOKING REQUEST
     $REQUEST=POST(api_url.'hotel_booking', $params);
 
-    if ($REQUEST->status == true) {
+    if (is_object($REQUEST) && !empty($REQUEST->status)) {
     $invoice_url = root.'hotels/invoice/' . $REQUEST->booking_ref_no;
     $_SESSION['booking_celebration'] = true;
     REDIRECT($invoice_url);
+    } elseif (!empty($payload->managed_inventory)) {
+    $_SESSION['hotel_booking_error'] = is_object($REQUEST) && !empty($REQUEST->message)
+        ? $REQUEST->message
+        : 'The selected room could not be reserved. Please search again for current availability.';
+    $hotel_slug = strtolower(str_replace(' ', '-', $payload->hotel_name));
+    $detail_url = root . 'hotel/' . $payload->hotel_id . '/' . $hotel_slug . '/'
+        . $payload->checkin . '/' . $payload->checkout . '/' . max(1, (int) $payload->rooms) . '/'
+        . $payload->adults . '/' . $payload->childs . '/' . $payload->nationality . '/'
+        . $payload->supplier_name;
+    REDIRECT($detail_url);
     }
 
 });

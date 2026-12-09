@@ -371,6 +371,18 @@ function cms_get($name,$params){
             "edit"=>"",
             "delete"=>"",
         ),
+        "properties" => array(
+            "page_access"=>"",
+            "add"=>"",
+            "edit"=>"",
+            "delete"=>"",
+        ),
+        "vacation_rentals" => array(
+            "page_access"=>"",
+            "add"=>"",
+            "edit"=>"",
+            "delete"=>"",
+        ),
         "tours" => array(
             "page_access"=>"",
             "add"=>"",

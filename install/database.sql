@@ -13802,6 +13802,7 @@ CREATE TABLE `hotels` (
   `status` enum('1','0') NOT NULL DEFAULT '1',
   `img` varchar(200) DEFAULT '''''',
   `name` varchar(250) DEFAULT NULL,
+  `hotel_type_id` int(11) NOT NULL DEFAULT 1,
   `discount` int(11) DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `stars` enum('1','2','3','4','5','6','7') DEFAULT NULL,
@@ -13948,6 +13949,8 @@ CREATE TABLE `hotels_bookings` (
 CREATE TABLE `hotels_images` (
   `id` int(11) NOT NULL,
   `img` varchar(255) NOT NULL,
+  `source_url` varchar(500) DEFAULT NULL,
+  `source_page` varchar(500) DEFAULT NULL,
   `hotel_id` varchar(255) NOT NULL,
   `image_created_at` datetime NOT NULL,
   `order` varchar(255) DEFAULT NULL
@@ -14173,6 +14176,70 @@ INSERT INTO `hotels_settings` (`id`, `setting_type`, `name`, `map_id`) VALUES
 (30, 'room_amenities', 'Luxury Suite', 0),
 (31, 'room_amenities', 'Fancy Walls', 0),
 (32, 'room_amenities', 'None Smoking', 0);
+
+INSERT INTO `hotels_settings` (`id`,`setting_type`,`name`,`map_id`) VALUES
+(33,'hotels_type','Lodge',0),
+(34,'hotels_type','Coffee Lodge',0),
+(35,'hotels_type','Safari Lodge',0),
+(36,'hotels_type','Camp',0),
+(37,'hotels_type','Safari Camp',0),
+(38,'hotels_type','Tented Camp',0),
+(39,'hotels_type','Resort',0),
+(40,'hotels_type','Guest House',0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `hotel_rate_contracts`
+--
+
+CREATE TABLE `hotel_rate_contracts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `contract_name` varchar(190) NOT NULL,
+  `supplier_name` varchar(255) NOT NULL,
+  `contract_year` smallint(5) unsigned NOT NULL,
+  `currency` varchar(10) NOT NULL DEFAULT 'USD',
+  `meal_plan` varchar(150) DEFAULT NULL,
+  `taxes_included` enum('1','0') NOT NULL DEFAULT '0',
+  `availability_terms` text DEFAULT NULL,
+  `excluded_fees` text DEFAULT NULL,
+  `child_policy` text DEFAULT NULL,
+  `group_leader_policy` text DEFAULT NULL,
+  `payment_terms` text DEFAULT NULL,
+  `room_allocation_terms` text DEFAULT NULL,
+  `cancellation_policy` text DEFAULT NULL,
+  `other_terms` text DEFAULT NULL,
+  `supplier_email` varchar(255) DEFAULT NULL,
+  `supplier_phone` varchar(50) DEFAULT NULL,
+  `supplier_website` varchar(255) DEFAULT NULL,
+  `checkin_time` time DEFAULT NULL,
+  `checkout_time` time DEFAULT NULL,
+  `source_document` varchar(255) DEFAULT NULL,
+  `status` enum('draft','active','expired') NOT NULL DEFAULT 'draft',
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_hotel_rate_contract_name_year` (`contract_name`,`contract_year`),
+  KEY `idx_hotel_rate_contracts_supplier` (`supplier_name`,`contract_year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `hotel_contract_rates` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `contract_id` int(11) NOT NULL,
+  `hotel_id` int(11) NOT NULL,
+  `season_name` varchar(80) NOT NULL,
+  `period_label` varchar(190) NOT NULL,
+  `rate_label` varchar(100) NOT NULL,
+  `rate_amount` decimal(12,2) NOT NULL,
+  `currency` varchar(10) NOT NULL DEFAULT 'USD',
+  `rate_unit` varchar(80) NOT NULL DEFAULT 'Per person per night',
+  `notes` text DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_hotel_contract_rate` (`contract_id`,`hotel_id`,`season_name`,`period_label`,`rate_label`),
+  KEY `idx_hotel_contract_rates_hotel` (`hotel_id`,`contract_id`),
+  CONSTRAINT `fk_hotel_contract_rates_contract` FOREIGN KEY (`contract_id`) REFERENCES `hotel_rate_contracts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -23355,7 +23422,7 @@ CREATE TABLE `modules` (
   `id` int(11) NOT NULL,
   `name` varchar(255) NOT NULL,
   `active` enum('1','0') NOT NULL DEFAULT '1',
-  `type` enum('flights','hotels','tours','cars','visa','extra') NOT NULL DEFAULT 'flights',
+  `type` enum('flights','hotels','tours','cars','visa','extra','properties','vacation_rentals') NOT NULL DEFAULT 'flights',
   `status` enum('1','0') NOT NULL DEFAULT '0',
   `c1` varchar(255) DEFAULT NULL,
   `c2` varchar(255) DEFAULT NULL,
@@ -23395,7 +23462,127 @@ INSERT INTO `modules` (`id`, `name`, `active`, `type`, `status`, `c1`, `c2`, `c3
 (17, 'ratehawk', '0', 'hotels', '0', '1', '2', '3', '4', '5', '6', '0', '0', 'USD', '#000000', 9, '0'),
 (18, 'blog', '1', 'extra', '1', '', '', '', '', '', '', '0', '0', 'USD', '#000000', 16, '0'),
 (19, 'amadeus_enterprise', '1', 'flights', '0', 'client_credentials', '', '', '', '', '', '0', '1', 'USD', '#0058cc', 5, '0'),
-(20, 'viator_merchant', '1', 'tours', '0', '', '', '', '', '', '', '0', '0', 'USD', '#0098a3', 12, '0');
+(20, 'viator_merchant', '1', 'tours', '0', '', '', '', '', '', '', '0', '0', 'USD', '#0098a3', 12, '0'),
+(21, 'properties', '1', 'properties', '1', '', '', '', '', '', '', '0', '0', 'USD', '#0d6efd', 17, '0'),
+(22, 'vacation_rentals', '1', 'vacation_rentals', '1', '', '', '', '', '', '', '0', '0', 'USD', '#0d6efd', 18, '0');
+
+CREATE TABLE `properties` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `listing_type` enum('sale','rent') NOT NULL DEFAULT 'sale',
+  `property_type` varchar(80) NOT NULL DEFAULT 'Apartment',
+  `description` text DEFAULT NULL,
+  `price` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `currency` varchar(10) NOT NULL DEFAULT 'USD',
+  `rent_period` enum('day','week','month','year') DEFAULT NULL,
+  `city` varchar(150) NOT NULL,
+  `country` varchar(150) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `bedrooms` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `bathrooms` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `area` decimal(12,2) DEFAULT NULL,
+  `area_unit` enum('sqm','sqft') NOT NULL DEFAULT 'sqm',
+  `img` varchar(255) DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL,
+  `contact_name` varchar(150) DEFAULT NULL,
+  `contact_email` varchar(255) DEFAULT NULL,
+  `contact_phone` varchar(50) DEFAULT NULL,
+  `status` enum('1','0') NOT NULL DEFAULT '1',
+  `featured` enum('1','0') NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_properties_search` (`status`,`listing_type`,`city`),
+  KEY `idx_properties_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `properties_images` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `property_id` int(11) NOT NULL,
+  `img` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_properties_images_property_id` (`property_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `vacation_rentals` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `property_type` varchar(80) NOT NULL DEFAULT 'Apartment',
+  `description` text DEFAULT NULL,
+  `nightly_rate` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `cleaning_fee` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `currency` varchar(10) NOT NULL DEFAULT 'USD',
+  `city` varchar(150) NOT NULL,
+  `country` varchar(150) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `bedrooms` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `bathrooms` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `beds` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `max_guests` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `min_nights` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `checkin_time` varchar(20) DEFAULT NULL,
+  `checkout_time` varchar(20) DEFAULT NULL,
+  `amenities` text DEFAULT NULL,
+  `img` varchar(255) DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL,
+  `contact_name` varchar(150) DEFAULT NULL,
+  `contact_email` varchar(255) DEFAULT NULL,
+  `contact_phone` varchar(50) DEFAULT NULL,
+  `status` enum('1','0') NOT NULL DEFAULT '0',
+  `featured` enum('1','0') NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_vacation_rentals_search` (`status`,`city`,`max_guests`),
+  KEY `idx_vacation_rentals_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `vacation_rentals_images` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `rental_id` int(11) NOT NULL,
+  `img` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_vacation_rentals_images_rental_id` (`rental_id`),
+  CONSTRAINT `fk_vacation_rentals_images_rental` FOREIGN KEY (`rental_id`) REFERENCES `vacation_rentals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `vacation_rentals_blocks` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `rental_id` int(11) NOT NULL,
+  `date_from` date NOT NULL,
+  `date_to` date NOT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_vacation_rentals_blocks_dates` (`rental_id`,`date_from`,`date_to`),
+  CONSTRAINT `fk_vacation_rentals_blocks_rental` FOREIGN KEY (`rental_id`) REFERENCES `vacation_rentals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `vacation_rental_bookings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `booking_ref` varchar(32) NOT NULL,
+  `rental_id` int(11) NOT NULL,
+  `owner_user_id` int(11) DEFAULT NULL,
+  `guest_name` varchar(150) NOT NULL,
+  `guest_email` varchar(255) NOT NULL,
+  `guest_phone` varchar(50) DEFAULT NULL,
+  `date_from` date NOT NULL,
+  `date_to` date NOT NULL,
+  `nights` smallint(5) unsigned NOT NULL,
+  `guests` smallint(5) unsigned NOT NULL,
+  `nightly_rate` decimal(15,2) NOT NULL,
+  `cleaning_fee` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `total_price` decimal(15,2) NOT NULL,
+  `currency` varchar(10) NOT NULL,
+  `guest_message` text DEFAULT NULL,
+  `status` enum('pending','confirmed','cancelled') NOT NULL DEFAULT 'pending',
+  `hold_expires_at` datetime NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_vacation_rental_booking_ref` (`booking_ref`),
+  KEY `idx_vacation_rental_bookings_dates` (`rental_id`,`status`,`date_from`,`date_to`),
+  KEY `idx_vacation_rental_bookings_owner` (`owner_user_id`,`status`),
+  CONSTRAINT `fk_vacation_rental_bookings_rental` FOREIGN KEY (`rental_id`) REFERENCES `vacation_rentals` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -24343,10 +24530,16 @@ CREATE TABLE `users_roles` (
 
 INSERT INTO `users_roles` (`id`, `type_name`, `permissions`) VALUES
 (1, 'Admin', '{\"admin\":{\"page_access\":\"\"},\"dashboard\":{\"page_access\":\"\"},\"settings\":{\"page_access\":\"\",\"edit\":\"\"},\"modules\":{\"page_access\":\"\",\"edit\":\"\"},\"payment_gateways\":{\"page_access\":\"\",\"edit\":\"\"},\"currencies\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"email_settings\":{\"page_access\":\"\",\"edit\":\"\"},\"profile\":{\"page_access\":\"\",\"edit\":\"\"},\"markups\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"view\":\"\",\"delete\":\"\"},\"users\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"users_roles\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cms\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"blogs\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"logs\":{\"page_access\":\"\",\"edit\":\"\",\"view\":\"\",\"delete\":\"\"},\"locations\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"languages\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"translations\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"bookings\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"reports\":{\"page_access\":\"\"},\"transactions\":{\"page_access\":\"\"},\"flights\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_airports\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_airlines\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_featured\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"newsletter\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"countries\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"update\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"}}'),
-(2, 'Supplier', '{\"dashboard\":{\"page_access\":\"\"},\"profile\":{\"page_access\":\"\",\"edit\":\"\"},\"bookings\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"reports\":{\"page_access\":\"\"},\"flights\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"}}'),
+(1, 'Admin', '{\"admin\":{\"page_access\":\"\"},\"dashboard\":{\"page_access\":\"\"},\"settings\":{\"page_access\":\"\",\"edit\":\"\"},\"modules\":{\"page_access\":\"\",\"edit\":\"\"},\"payment_gateways\":{\"page_access\":\"\",\"edit\":\"\"},\"currencies\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"email_settings\":{\"page_access\":\"\",\"edit\":\"\"},\"profile\":{\"page_access\":\"\",\"edit\":\"\"},\"markups\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"view\":\"\",\"delete\":\"\"},\"users\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"users_roles\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cms\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"blogs\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"logs\":{\"page_access\":\"\",\"edit\":\"\",\"view\":\"\",\"delete\":\"\"},\"locations\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"languages\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"translations\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"bookings\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"reports\":{\"page_access\":\"\"},\"transactions\":{\"page_access\":\"\"},\"flights\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_airports\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_airlines\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_featured\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"flights_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"properties\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars_settings\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars_suggestions\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"newsletter\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"countries\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"update\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"}}'),
+(2, 'Supplier', '{\"dashboard\":{\"page_access\":\"\"},\"profile\":{\"page_access\":\"\",\"edit\":\"\"},\"bookings\":{\"page_access\":\"\",\"edit\":\"\",\"delete\":\"\"},\"reports\":{\"page_access\":\"\"},\"flights\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"hotels\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"tours\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"cars\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"},\"properties\":{\"page_access\":\"\",\"add\":\"\",\"edit\":\"\",\"delete\":\"\"}}'),
 (3, 'Employee', '{\"dashboard\":{\"page_access\":\"\"},\"profile\":{\"page_access\":\"\"},\"users\":{\"page_access\":\"\"},\"bookings\":{\"page_access\":\"\"},\"reports\":{\"page_access\":\"\"}}'),
 (4, 'Customer', 'null'),
 (5, 'Agent', '{\"dashboard\":{\"page_access\":\"\"},\"reports\":{\"page_access\":\"\"}}');
+
+UPDATE `users_roles`
+SET `permissions` = JSON_SET(`permissions`, '$.vacation_rentals', JSON_OBJECT('page_access', '', 'add', '', 'edit', '', 'delete', ''))
+WHERE `type_name` IN ('Admin', 'Supplier')
+  AND JSON_EXTRACT(`permissions`, '$.vacation_rentals') IS NULL;
 
 -- --------------------------------------------------------
 
@@ -24990,8 +25183,10 @@ ALTER TABLE `users_roles`
 --
 ALTER TABLE `visa_bookings`
   MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT;
+UPDATE `settings` SET `version` = 'v9.3' WHERE `id` = 1 AND `version` = 'v9.0';
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+

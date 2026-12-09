@@ -2,7 +2,7 @@
 
 use Medoo\Medoo;
 
-require_once '../_config.php'; // Centralized configuration file
+require_once __DIR__ . '/../_config.php'; // Centralized configuration file
 
 // Headers for JSON output and CORS
 header("Content-Type: application/json");

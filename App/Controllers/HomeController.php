@@ -29,6 +29,7 @@ else{$destination ='';}
 require_once "App/Views/Header.php";
 require_once "App/Views/Partcials.php";
 require_once "App/Views/Home.php";
+require_once "App/Views/Flights/Featured.php";
 require_once "App/Views/Footer.php";
 
 });

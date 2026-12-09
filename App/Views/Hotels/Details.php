@@ -10,6 +10,11 @@
 
 <div class="bg-light pt-4">
    <div class="container">
+      <?php if (!empty($_SESSION['hotel_booking_error'])) { ?>
+      <div class="alert alert-warning" role="alert">
+         <?=htmlspecialchars($_SESSION['hotel_booking_error'], ENT_QUOTES, 'UTF-8')?>
+      </div>
+      <?php unset($_SESSION['hotel_booking_error']); } ?>
       <nav aria-label="breadcrumb">
          <ol class="breadcrumb d-none d-lg-flex d-md-flex">
             <li class="breadcrumb-item"><a href="<?=root?>"><?=T::home?></a></li>
@@ -52,12 +57,26 @@
                   <div class="d-flex gap-1 align-items-center">
                      <span class="h3 fw-bold"></span>
                   </div>
+                  <?php if (!empty($hotel->rooms)) { ?>
                   <a class="d-none d-lg-flex d-md-flex w-50 btn btn-primary rounded-2 py-3 fw-bold d-flex align-items-center justify-content-center gap-2" href="#rooms">
                      <?=T::select_room?>
                      <svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 9l6 6 6-6"></path>
                      </svg>
                   </a>
+                  <?php } else { ?>
+                  <?php if (!empty($hotel->managed_inventory)) { ?>
+                  <span class="btn btn-outline-secondary rounded-2 py-3 fw-bold disabled" aria-disabled="true">
+                     <?php if ((int) $meta['childs'] > 0) { ?>
+                     Online inventory currently supports adult bookings only
+                     <?php } else { ?>
+                     No rooms available for these dates
+                     <?php } ?>
+                  </span>
+                  <?php } else { ?>
+                  <a class="btn btn-primary rounded-2 py-3 fw-bold" href="<?=root?>page/contact">Contact to check availability</a>
+                  <?php } ?>
+                  <?php } ?>
                </div>
             </div>
          </div>
