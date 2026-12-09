@@ -19,22 +19,33 @@ $whitelist = ['127.0.0.1', '::1'];
 $host = in_array($_SERVER['REMOTE_ADDR'], $whitelist) ? "localhost" : "api-4b8a059e84";
 
 // Database connection setup and handling
+$dbUrl = getenv('DATABASE_URL');
+if ($dbUrl) {
+    $parsed = parse_url($dbUrl);
+    $dbHost = $parsed['host'];
+    $dbPort = $parsed['port'] ?? 3306;
+    $dbName = ltrim($parsed['path'], '/');
+    $dbUser = $parsed['user'];
+    $dbPass = $parsed['pass'];
+} else {
+    $dbHost = server;
+    $dbPort = 3306;
+    $dbName = dbname;
+    $dbUser = username;
+    $dbPass = password;
+}
+
 function openConn() {
-    global $host; // Ensure to use the global variable
-    // Use Medoo for database operations
-return new Medoo([
-    'type' => 'mysql',
-    'host' => server,
-    'port' => 3306,
-    'database' => dbname,
-    'username' => username,
-    'password' => password,
-    'charset' => 'utf8mb4',
-    'collation' => 'utf8mb4_unicode_ci',
-    'pdo' => [
-        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
-    ]
-]);
+    global $dbHost, $dbPort, $dbName, $dbUser, $dbPass;
+    return new Medoo([
+        'type' => 'mysql',
+        'host' => $dbHost,
+        'port' => $dbPort,
+        'database' => $dbName,
+        'username' => $dbUser,
+        'password' => $dbPass,
+        'charset' => 'utf8mb4',
+    ]);
 }
 
 $db = openConn(); // Centralized database connection
