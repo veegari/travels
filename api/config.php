@@ -22,13 +22,14 @@ $host = in_array($_SERVER['REMOTE_ADDR'], $whitelist) ? "localhost" : "api-4b8a0
 function openConn() {
     global $host; // Ensure to use the global variable
     // Use Medoo for database operations
-    return new Medoo([
-        'type' => 'mysql',
-        'host' => server,
-        'database' => dbname,
-        'username' => username,
-        'password' => password
-    ]);
+return new Medoo([
+    'type' => 'mysql',
+    'host' => server,
+    'port' => 3306,
+    'database' => dbname,
+    'username' => username,
+    'password' => password
+]);
 }
 
 $db = openConn(); // Centralized database connection
