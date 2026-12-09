@@ -17,7 +17,7 @@ define('api_key','api_key001');
 define('api_url', "api/"); // ADD SLASH IN THE END OF STRING
 define('api_modules', "https://api.phptravels.com"); // ADD Modules Path
 
-define('server','localhost');
-define('dbname',"%DATABASE%");
-define('username',"%USERNAME%");
-define('password',"%PASSWORD%");
+define('server','db-a36b3402-b5aa-41eb-b250-6f6d63134762.eu-central-1.public.db.laravel.cloud');
+define('dbname','yzb5f5nl48iclgze');
+define('username','yzb5f5nl48iclgze');
+define('password','1tS9mkWaxrAUP7HonOBE');

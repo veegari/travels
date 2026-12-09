@@ -24,7 +24,7 @@ function openConn() {
     // Use Medoo for database operations
     return new Medoo([
         'type' => 'mysql',
-        'host' => "localhost",
+        'host' => server,
         'database' => dbname,
         'username' => username,
         'password' => password
