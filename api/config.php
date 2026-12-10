@@ -19,7 +19,7 @@ $whitelist = ['127.0.0.1', '::1'];
 $host = in_array($_SERVER['REMOTE_ADDR'], $whitelist) ? "localhost" : "api-4b8a059e84";
 
 // Database connection setup and handling
-$dbUrl = getenv('DATABASE_URL');
+$dbUrl = getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? null));
 if ($dbUrl) {
     $parsed = parse_url($dbUrl);
     $dbHost = $parsed['host'];
