@@ -1,16 +1,14 @@
-app/logs/*
+# app/logs/*
 admin/cache/*
 .idea
 .vscode
 .git
-/_config.php
 app/cache/*
 cache/**
 **/.DS_Store
 db/*
 composer.lock
 # Local credentials and machine-specific configuration
-/_config.php
 /credentials.php
 /php.ini
 /error.logs
