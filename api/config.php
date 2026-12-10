@@ -37,15 +37,24 @@ if ($dbUrl) {
 
 function openConn() {
     global $dbHost, $dbPort, $dbName, $dbUser, $dbPass;
-    return new Medoo([
-        'type' => 'mysql',
-        'host' => $dbHost,
-        'port' => $dbPort,
-        'database' => $dbName,
-        'username' => $dbUser,
-        'password' => $dbPass,
-        'charset' => 'utf8mb4',
-    ]);
+    try {
+        return new Medoo([
+            'type' => 'mysql',
+            'host' => $dbHost,
+            'port' => $dbPort,
+            'database' => $dbName,
+            'username' => $dbUser,
+            'password' => $dbPass,
+            'charset' => 'utf8mb4',
+            'option' => [
+                PDO::ATTR_TIMEOUT => 5,
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ]
+        ]);
+    } catch (Exception $e) {
+        error_log("Database connection failed: " . $e->getMessage());
+        die(json_encode(["status" => false, "message" => "Database connection failed: " . $e->getMessage()]));
+    }
 }
 
 $db = openConn(); // Centralized database connection
