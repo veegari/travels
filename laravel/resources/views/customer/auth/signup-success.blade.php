@@ -5,7 +5,7 @@
     <main>
         <h1>Check your email</h1>
         <p>Your account has been created. Follow the activation link sent to your email address before signing in.</p>
-        <a href="{{ route('customer.login') }}">Return to sign in</a>
+        <a href="{{ route('login') }}">Return to sign in</a>
     </main>
 </body>
 </html>
