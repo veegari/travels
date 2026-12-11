@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\LegacyUser;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\View\View;
+
+class CustomerAccountController extends Controller
+{
+    public function showLogin(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return redirect()->route('customer.dashboard');
+        }
+
+        return view('customer.auth.login');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email', 'max:250'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $credentials['user_type'] = 'Customer';
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()->withErrors([
+                'email' => 'The email address or password is incorrect, or this account is not an active customer account.',
+            ])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('customer.dashboard'));
+    }
+
+    public function showSignup(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return redirect()->route('customer.dashboard');
+        }
+
+        return view('customer.auth.signup');
+    }
+
+    public function signup(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:250'],
+            'last_name' => ['required', 'string', 'max:250'],
+            'phone_country_code' => ['required', 'integer'],
+            'phone' => ['required', 'string', 'max:30'],
+            'user_email' => ['required', 'email', 'max:250'],
+            'password' => ['required', 'string', 'min:8', 'max:128'],
+        ]);
+
+        if (config('services.recaptcha.secret')) {
+            $captcha = $request->input('g-recaptcha-response');
+            $response = \Illuminate\Support\Facades\Http::asForm()->timeout(8)->post(
+                'https://www.google.com/recaptcha/api/siteverify',
+                [
+                    'secret' => config('services.recaptcha.secret'),
+                    'response' => $captcha,
+                    'remoteip' => $request->ip(),
+                ]
+            );
+
+            if (! $response->successful() || ! $response->json('success')) {
+                return back()->withErrors(['captcha' => 'Please complete the security check.'])->withInput(
+                    $request->except('password')
+                );
+            }
+        }
+
+        $email = mb_strtolower(trim($validated['user_email']));
+
+        if (LegacyUser::query()->where('email', $email)->exists()) {
+            return back()->withErrors(['user_email' => 'An account with this email address already exists.'])
+                ->withInput($request->except('password'));
+        }
+
+        $currency = DB::table('currencies')->where('default', 1)->value('name');
+
+        if (! $currency) {
+            Log::error('Customer registration is unavailable: no default currency is configured.');
+            return back()->withErrors(['registration' => 'Registration is temporarily unavailable. Please try again later.'])
+                ->withInput($request->except('password'));
+        }
+
+        $phone = preg_replace('/[^A-Za-z0-9-]/', '', str_replace(' ', '', $validated['phone']));
+        $userCode = (string) now()->format('YmdHis').random_int(100, 999);
+        $emailCode = (string) random_int(100000, 999999);
+
+        $user = DB::transaction(function () use ($validated, $email, $currency, $phone, $userCode, $emailCode) {
+            return LegacyUser::query()->create([
+                'user_id' => $userCode,
+                'first_name' => trim($validated['first_name']),
+                'last_name' => trim($validated['last_name']),
+                'email' => $email,
+                'phone_country_code' => (string) $validated['phone_country_code'],
+                'phone' => $phone,
+                'email_code' => $emailCode,
+                'password' => md5($validated['password']),
+                'status' => '0',
+                'currency_id' => $currency,
+                'user_type' => 'Customer',
+                'created_at' => now(),
+            ]);
+        });
+
+        $activationUrl = route('customer.activation', [
+            'user_id' => $user->user_id,
+            'email_code' => $emailCode,
+        ]);
+
+        try {
+            Mail::raw(
+                "Hello {$user->first_name},\n\nPlease activate your account using this link:\n{$activationUrl}\n\nIf you did not create this account, you can ignore this email.",
+                function ($message) use ($user) {
+                    $message->to($user->email)->subject('Activate your account');
+                }
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Customer activation email could not be sent.', [
+                'user_id' => $user->user_id,
+                'exception' => $exception->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('customer.signup.success');
+    }
+
+    public function signupSuccess(): View
+    {
+        return view('customer.auth.signup-success');
+    }
+
+    public function activate(string $user_id, string $email_code): View
+    {
+        $user = LegacyUser::query()
+            ->where('user_id', $user_id)
+            ->where('email_code', $email_code)
+            ->where('status', '0')
+            ->first();
+
+        if (! $user) {
+            return view('customer.auth.activation-result', [
+                'activated' => false,
+                'message' => 'This activation link is invalid or has already been used.',
+            ]);
+        }
+
+        $user->forceFill(['status' => '1'])->save();
+
+        return view('customer.auth.activation-result', [
+            'activated' => true,
+            'message' => 'Your account has been activated. You can now sign in.',
+        ]);
+    }
+
+    public function dashboard(): View
+    {
+        return view('customer.dashboard');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('customer.login');
+    }
+}
