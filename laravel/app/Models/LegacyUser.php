@@ -21,8 +21,10 @@ class LegacyUser extends Authenticatable
         'status',
         'phone_country_code',
         'phone',
+        'email_code',
         'currency_id',
         'user_type',
+        'created_at',
     ];
 
     protected $hidden = [
