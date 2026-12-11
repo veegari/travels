@@ -17,4 +17,11 @@ class HealthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('status', 'ok');
     }
+    public function test_schema_audit_refuses_non_mysql_connections(): void
+    {
+        $this->artisan('legacy:schema-audit')
+            ->expectsOutput('This read-only schema audit requires a MySQL or MariaDB connection.')
+            ->assertExitCode(1);
+    }
 }
+
