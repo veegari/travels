@@ -20,8 +20,15 @@
             <input id="first_name" name="first_name" value="{{ old('first_name') }}" required autocomplete="given-name">
             <label for="last_name">Last name</label>
             <input id="last_name" name="last_name" value="{{ old('last_name') }}" required autocomplete="family-name">
-            <label for="phone_country_code">Phone country ID</label>
-            <input id="phone_country_code" name="phone_country_code" type="number" value="{{ old('phone_country_code') }}" required>
+            <label for="phone_country_code">Phone country</label>
+            <select id="phone_country_code" name="phone_country_code" required>
+                <option value="">Select a country</option>
+                @foreach ($countries as $country)
+                    <option value="{{ $country->id }}" @selected((string) old('phone_country_code') === (string) $country->id)>
+                        {{ $country->nicename }} (+{{ $country->phonecode }})
+                    </option>
+                @endforeach
+            </select>
             <label for="phone">Phone number</label>
             <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required autocomplete="tel">
             <label for="user_email">Email address</label>
