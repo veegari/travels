@@ -8,10 +8,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 
-use Illuminate\\Support\\Facades\\DB;
-
 Artisan::command('legacy:schema-audit {--json : Output the metadata report as JSON}', function () {
-    $connection = DB::connection();
+    $connection = \\Illuminate\\Support\\Facades\\DB::connection();
 
     if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
         $this->error('This read-only schema audit requires a MySQL or MariaDB connection.');
@@ -19,14 +17,14 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
         return 1;
     }
 
-    $tables = DB::select(
+    $tables = \\Illuminate\\Support\\Facades\\DB::select(
         'SELECT TABLE_NAME AS table_name, TABLE_TYPE AS table_type
          FROM INFORMATION_SCHEMA.TABLES
          WHERE TABLE_SCHEMA = DATABASE()
          ORDER BY TABLE_NAME'
     );
 
-    $columns = DB::select(
+    $columns = \\Illuminate\\Support\\Facades\\DB::select(
         'SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name,
                 COLUMN_TYPE AS column_type, IS_NULLABLE AS is_nullable,
                 COLUMN_KEY AS column_key, EXTRA AS extra
@@ -35,7 +33,7 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
          ORDER BY TABLE_NAME, ORDINAL_POSITION'
     );
 
-    $foreignKeys = DB::select(
+    $foreignKeys = \\Illuminate\\Support\\Facades\\DB::select(
         'SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name,
                 REFERENCED_TABLE_NAME AS referenced_table,
                 REFERENCED_COLUMN_NAME AS referenced_column
