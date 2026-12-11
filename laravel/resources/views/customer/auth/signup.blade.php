@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create Customer Account</title>
-    @if (config('services.recaptcha.site_key'))
+    @if (config('services.recaptcha.site_key') && config('services.recaptcha.secret'))
         <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     @endif
 </head>
@@ -28,7 +28,7 @@
             <input id="user_email" name="user_email" type="email" value="{{ old('user_email') }}" required autocomplete="email">
             <label for="password">Password (at least 8 characters)</label>
             <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
-            @if (config('services.recaptcha.site_key'))
+            @if (config('services.recaptcha.site_key') && config('services.recaptcha.secret'))
                 <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
             @endif
             <button type="submit">Create account</button>
