@@ -1,5 +1,32 @@
 <?php
 
+use App\Http\Controllers\CustomerAccountController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('customer.login');
+    Route::post('/login', [CustomerAccountController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('customer.login.submit');
+
+    Route::get('/signup', [CustomerAccountController::class, 'showSignup'])->name('customer.signup');
+    Route::post('/signup', [CustomerAccountController::class, 'signup'])
+        ->middleware('throttle:3,1')
+        ->name('customer.signup.submit');
+
+    Route::get('/signup_success', [CustomerAccountController::class, 'signupSuccess'])
+        ->name('customer.signup.success');
+});
+
+Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountController::class, 'activate'])
+    ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])
+    ->name('customer.activation');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
+    Route::post('/logout', [CustomerAccountController::class, 'logout'])->name('customer.logout');
+    // Retain the legacy logout URL during the transition.
+    Route::get('/logout', [CustomerAccountController::class, 'logout']);
+});
