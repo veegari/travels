@@ -178,6 +178,6 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('customer.login');
+        return redirect()->route('login');
     }
 }
