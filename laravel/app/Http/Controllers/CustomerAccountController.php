@@ -246,6 +246,77 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         return back()->withErrors(['email' => 'This password reset link is invalid or expired.']);
     }
 
+
+    public function profile(): View
+    {
+        $user = Auth::user();
+        $countries = DB::table('countries')
+            ->where('country_status', '1')
+            ->orderBy('nicename')
+            ->get(['id', 'iso', 'nicename', 'phonecode']);
+
+        return view('customer.profile', compact('user', 'countries'));
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:250'],
+            'last_name' => ['required', 'string', 'max:250'],
+            'phone_country_code' => ['required', 'integer', 'exists:countries,id'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+() .-]+$/'],
+            'country_code' => ['nullable', 'integer', 'exists:countries,id'],
+            'state' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'address1' => ['nullable', 'string', 'max:255'],
+            'address2' => ['nullable', 'string', 'max:255'],
+            'current_password' => ['required_with:new_password', 'current_password'],
+            'new_password' => ['nullable', 'string', 'min:8', 'max:128', 'confirmed'],
+        ]);
+
+        $user = Auth::user();
+        $user->forceFill([
+            'first_name' => trim($validated['first_name']),
+            'last_name' => trim($validated['last_name']),
+            'phone_country_code' => (string) $validated['phone_country_code'],
+            'phone' => preg_replace('/\\D+/', '', $validated['phone']),
+            'country_code' => $validated['country_code'] ?? null,
+            'state' => $validated['state'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'address1' => $validated['address1'] ?? null,
+            'address2' => $validated['address2'] ?? null,
+        ]);
+
+        if (! empty($validated['new_password'])) {
+            $user->password = Hash::make($validated['new_password']);
+        }
+
+        $user->save();
+
+        return back()->with('status', 'Your profile has been updated.');
+    }
+
+    public function bookings(): View
+    {
+        $userId = Auth::user()->user_id;
+        $bookings = collect();
+
+        foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $table) {
+            $bookings = $bookings->merge(
+                DB::table($table)->where('user_id', $userId)->get()
+            );
+        }
+
+        $bookings = $bookings->sortByDesc('booking_date')->values();
+
+        return view('customer.bookings', compact('bookings'));
+    }
+
+    public function wallet(): View
+    {
+        return view('customer.wallet', ['user' => Auth::user()]);
+    }
+
     public function dashboard(): View
     {
         return view('customer.dashboard');
