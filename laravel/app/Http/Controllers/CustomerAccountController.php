@@ -168,6 +168,84 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         ]);
     }
 
+
+    public function showForgotPassword(): View
+    {
+        return view('customer.auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:250'],
+        ]);
+
+        $email = mb_strtolower(trim($validated['email']));
+        $customer = LegacyUser::query()
+            ->where('email', $email)
+            ->where('user_type', 'Customer')
+            ->where('status', '1')
+            ->exists();
+
+        if ($customer) {
+            $status = Password::sendResetLink(['email' => $email]);
+
+            if ($status !== Password::RESET_LINK_SENT) {
+                Log::warning('Customer password reset notification could not be dispatched.', [
+                    'broker_status' => $status,
+                ]);
+            }
+        }
+
+        return back()->with('status', 'If an active customer account matches that email address, a password reset link will be sent.');
+    }
+
+    public function showResetForm(Request $request, string $token): View
+    {
+        return view('customer.auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:250'],
+            'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
+        ]);
+
+        $email = mb_strtolower(trim($validated['email']));
+        $customer = LegacyUser::query()
+            ->where('email', $email)
+            ->where('user_type', 'Customer')
+            ->where('status', '1')
+            ->exists();
+
+        if (! $customer) {
+            return back()->withErrors(['email' => 'This password reset link is invalid or expired.']);
+        }
+
+        $status = Password::reset(
+            [
+                'email' => $email,
+                'token' => $validated['token'],
+                'password' => $validated['password'],
+                'password_confirmation' => $validated['password_confirmation'],
+            ],
+            function (LegacyUser $user, string $password): void {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')->with('status', 'Your password has been updated. Please sign in.');
+        }
+
+        return back()->withErrors(['email' => 'This password reset link is invalid or expired.']);
+    }
+
     public function dashboard(): View
     {
         return view('customer.dashboard');
