@@ -79,63 +79,375 @@
 
 $api_key = "api_key001";
 $base_cache = null;
+$db_conn = null;
+
+// SINGLETON DB CONNECTION (reused across base() calls and API routes)
+function get_db() {
+    global $db_conn;
+    if ($db_conn !== null) {
+        return $db_conn;
+    }
+    $dbUrl = getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? null));
+    if ($dbUrl) {
+        $p = parse_url($dbUrl);
+        $host = $p['host'];
+        $port = $p['port'] ?? 3306;
+        $name = ltrim($p['path'], '/');
+        $user = $p['user'];
+        $pass = $p['pass'];
+    } else {
+        $host = server;
+        $port = 3306;
+        $name = dbname;
+        $user = username;
+        $pass = password;
+    }
+    try {
+        $db_conn = new Medoo([
+            'type' => 'mysql',
+            'host' => $host,
+            'port' => $port,
+            'database' => $name,
+            'username' => $user,
+            'password' => $pass,
+            'charset' => 'utf8mb4',
+            'option' => [
+                PDO::ATTR_TIMEOUT => 5,
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ]
+        ]);
+    } catch (Exception $e) {
+        error_log("Database connection failed: " . $e->getMessage());
+        return false;
+    }
+    return $db_conn;
+}
+
+// CURRENCY CONVERSION HELPER
+function conv_price($db, $price, $cur, $defCurName) {
+    if (empty($price)) {
+        return 0;
+    }
+    $curRate = $db->select("currencies", ["rate"], ["name" => $cur]);
+    $defRate = $db->select("currencies", ["rate"], ["name" => $defCurName]);
+    if (empty($curRate) || empty($defRate)) {
+        return 0;
+    }
+    return ceil(str_replace(',', '', $price) / $defRate[0]['rate']) * $curRate[0]['rate'];
+}
+
 function base() {
     global $api_key, $base_cache;
     if ($base_cache !== null) {
         return $base_cache;
     }
-    $params['api_key'] = $api_key;
+    // Session cache: reuse data across requests within the same user session (5 minutes)
+    if (isset($_SESSION['cached_response']) && time() < $_SESSION['cache_expire']) {
+        return $base_cache = $_SESSION['cached_response'];
+    }
 
-            // Check if there is a cached response and it's still valid
-                if (isset($_SESSION['cached_response']) && time() < $_SESSION['cache_expire']) {
-                    $base_cache = $_SESSION['cached_response'];
-                    return $base_cache;
-                } else {
-                // Gather additional parameters if available
-                if (!empty($_SESSION['phptravels_client_currency'])) {
-                    $params['currency'] = $_SESSION['phptravels_client_currency'];
-                }
+    $db = get_db();
+    if (!$db) {
+        include "App/Controllers/DemoController.php";
+        die;
+    }
 
-                if (!empty($_SESSION['phptravels_client_language_name'])) {
-                    $params['language'] = $_SESSION['phptravels_client_language_name'];
-                }
+    // CURRENCIES + LANGUAGES + PAYMENT GATEWAYS
+    $currencies = $db->select("currencies", [
+        "[>]countries" => ["country" => "iso"]
+    ], [
+        "countries.nicename",
+        "currencies.name",
+        "currencies.default",
+        "currencies.status",
+        "currencies.rate",
+        "countries.iso",
+    ], ["status" => 1]);
+    $languages = $db->select("languages", "*", ["status" => 1]);
+    $payment_gateways = $db->select("payment_gateways", "*", ["status" => 1]);
+    // SUGGESTIONS
+    $hotels_suggestions = $db->select("hotels_suggestions", [
+        "[>]locations" => ["city" => "city"]
+    ], [
+        "locations.country",
+        "locations.id",
+        "hotels_suggestions.city",
+        "hotels_suggestions.status",
+        "hotels_suggestions.order",
+    ], ["hotels_suggestions.status" => 1, "ORDER" => ["hotels_suggestions.order" => "DESC"]]);
+    $cars_suggestions = $db->select("cars_suggestions", [
+        "[>]flights_airports" => ["city_airport" => "code"]
+    ], [
+        "flights_airports.country",
+        "flights_airports.airport",
+        "flights_airports.city",
+        "cars_suggestions.city_airport",
+        "cars_suggestions.status",
+    ], ["cars_suggestions.status" => 1, "ORDER" => ["cars_suggestions.order" => "ASC"]]);
 
-                // Initialize cURL
-                $curl = curl_init();
-                curl_setopt_array($curl, array(
-                    CURLOPT_URL => root."api/app",  // Ensure that 'root' is defined or replace it with actual URL root
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_ENCODING => '',
-                    CURLOPT_MAXREDIRS => 10,
-CURLOPT_TIMEOUT => 15,
-CURLOPT_SSL_VERIFYPEER => false,
-CURLOPT_SSL_VERIFYHOST => false,
-                    CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                    CURLOPT_CUSTOMREQUEST => 'POST',
-                    CURLOPT_POSTFIELDS => $params,
-                ));
+    $tours_suggestions = $db->select("tours_suggestions", [
+        "[>]locations" => ["city" => "city"]
+    ], [
+        "locations.country",
+        "locations.id",
+        "tours_suggestions.city",
+        "tours_suggestions.status",
+        "tours_suggestions.order",
+    ], ["tours_suggestions.status" => 1, "ORDER" => ["tours_suggestions.order" => "DESC"]]);
+    $featured_data = $db->select("flights_featured", [
+        "[>]flights_airports(origin)" => ["from_airport" => "code"],
+        "[>]flights_airports(destination)" => ["to_airport" => "code"],
+        "[>]flights_airlines(airline)" => ["airline" => "code"]
+    ], [
+        "origin.city(origin)",
+        "destination.city(destination)",
+        "flights_featured.status(status)",
+        "flights_featured.price(price)",
+        "flights_featured.from_airport(origin_code)",
+        "flights_featured.to_airport(destination_code)",
+        "flights_featured.airline(airline)",
+        "flights_featured.id(id)",
+        "airline.name(airline_name)"
+    ]);
 
-                $response = curl_exec($curl);
-                curl_close($curl);
-
-                if ($response && isset(json_decode($response)->data)) {
-                    // Cache the response and set an expiration time
-                    $_SESSION['cached_response'] = json_decode($response)->data;
-                    $_SESSION['cache_expire'] = time() + 0.1; // Cache expires in 5 seconds
-                    $base_cache = $_SESSION['cached_response'];
-                    return $base_cache;
-                } else {
-                    include "App/Controllers/DemoController.php";
-                    echo "<style>body{font-weight:bold;gap:5px;background: #eee; display: flex; justify-content: center; align-items: center; font-family: system-ui; color: #0f1736;font-size:14px}</style>";
-                    echo '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
-                    echo "<title>No Response</title>";
-                    echo "NO RESPONSE FROM API";
-                    die;
-                }
-            }
+    $featured_flight = [];
+    foreach ($featured_data as $v) {
+        if ($v['status'] == 1) {
+            $featured_flight[] = [
+                "id" => $v['id'],
+                "origin_code" => $v['origin_code'],
+                "origin" => $v['origin'],
+                "destination_code" => $v['destination_code'],
+                "destination" => $v['destination'],
+                "price" => number_format((float) conv_price($db, $v['price'], $cur, $defCurName), 2, '.', ''),
+                "airline_name" => $v['airline_name'],
+                "airline" => $v['airline'],
+            ];
         }
+    }
+    $featured_flight = array_slice($featured_flight, 0, 3);
+    empty($featured_flight) ? $featured_flight = "" : null;
+    // FLIGHTS SUGGESTIONS
+    $flights_suggestion = $db->select("flights_suggestions", [
+        "[>]flights_airports" => ["city_airport" => "code"]
+    ], [
+        "flights_airports.country",
+        "flights_airports.airport",
+        "flights_airports.city",
+        "flights_suggestions.city_airport",
+        "flights_suggestions.type",
+        "flights_suggestions.status",
+    ]);
+    $flights_suggestions = [];
+    foreach ($flights_suggestion as $v) {
+        if ($v['status'] == 1) {
+            $flights_suggestions[] = [
+                "country" => $v['country'],
+                "airport" => $v['airport'],
+                "city" => $v['city'],
+                "city_airport" => $v['city_airport'],
+                "type" => $v['type'],
+            ];
+        }
+    }
+    empty($flights_suggestions) ? $flights_suggestions = "" : null;
 
+    // FEATURED TOURS
+    $featured_tours = $db->select("tours", [
+        "tours.id",
+        "tours.tour_basic_price",
+        "tours.module",
+        "tours.name",
+        "tours.img",
+        "tours.location",
+        "tours.stars",
+        "tours.status",
+    ], ["tours.status" => 1, "tours.featured" => 1, "ORDER" => ["id" => "ASC"]]);
+    $tours = [];
+    foreach ($featured_tours as $v) {
+        $cp = conv_price($db, $v['tour_basic_price'], $cur, $defCurName);
+        if ($cp != 0) {
+            $tours[] = (object)[
+                "id" => $v['id'],
+                "basic_price" => $v['tour_basic_price'],
+                "adult" => 2,
+                "child" => 0,
+                "infants" => 0,
+                "supplier" => $v['module'],
+                "name" => $v['name'],
+                "img" => $v['img'],
+                "location" => $v['location'],
+                "stars" => $v['stars'],
+                "status" => $v['status'],
+                "price" => number_format((float) $cp, 2),
+            ];
+        }
+    }
+
+    // FEATURED CARS
+    $featured_cars = $db->select("cars", [
+        "cars.id",
+        "cars.price",
+        "cars.module",
+        "cars.currency",
+        "cars.name",
+        "cars.img",
+        "cars.airport_code",
+        "cars.stars",
+        "cars.status",
+    ], ["cars.status" => 1, "cars.featured" => 1, "ORDER" => ["id" => "ASC"]]);
+    $cars = [];
+    foreach ($featured_cars as $v) {
+        $cp = conv_price($db, $v['price'], $cur, $defCurName);
+        if ($cp != 0) {
+            $cars[] = (object)[
+                "id" => $v['id'],
+                "cars_price" => $v['price'],
+                "adult" => 2,
+                "child" => 0,
+                "infants" => 0,
+                "supplier" => $v['module'],
+                "currency" => $v['currency'],
+                "name" => $v['name'],
+                "img" => $v['img'],
+                "location" => $v['airport_code'],
+                "stars" => $v['stars'],
+                "status" => $v['status'],
+                "price" => number_format((float) $cp, 2),
+            ];
+        }
+    }
+
+    // FEATURED HOTELS
+    $featured_hotels = $db->select("hotels", [
+        "[>]locations" => ["location" => "city"]
+    ], [
+        "hotels.id",
+        "locations.city",
+        "locations.country",
+        "hotels.name",
+        "hotels.img",
+        "hotels.location",
+        "hotels.stars",
+        "hotels.status",
+    ], ["hotels.status" => 1, "hotels.featured" => 1, "ORDER" => ["id" => "ASC"]]);
+    $hotels = [];
+    foreach ($featured_hotels as $v) {
+        $rr = $db->get("hotel_contract_rates", [
+            "[>]hotel_rate_contracts" => ["contract_id" => "id"]
+        ], [
+            "hotel_contract_rates.rate_amount",
+            "hotel_contract_rates.currency",
+        ], [
+            "hotel_contract_rates.hotel_id" => $v['id'],
+            "hotel_contract_rates.rate_label" => "Double sharing",
+            "hotel_rate_contracts.contract_name" => "2027 Tanzania Wild Camps Rack Rates",
+            "hotel_rate_contracts.status" => "active",
+            "ORDER" => ["hotel_contract_rates.rate_amount" => "ASC"],
+        ]);
+        $rd = $db->select('hotels_rooms', [
+            "[>]hotels_rooms_options" => ["id" => "room_id"]
+        ], ['hotels_rooms_options.price'], ['hotel_id' => $v['id']]);
+        $cp = conv_price($db, $rd[0]['price'] ?? 0, $cur, $defCurName);
+        $hotels[] = (object)[
+            "id" => $v['id'],
+            "city" => $v['city'],
+            "country" => $v['country'],
+            "name" => $v['name'],
+            "img" => $v['img'],
+            "location" => $v['location'],
+            "stars" => $v['stars'],
+            "status" => $v['status'],
+            "price" => $cp != 0 ? number_format((float) $cp, 2) : null,
+            "starting_price" => !empty($rr['rate_amount']) ? number_format((float) $rr['rate_amount'], 2) : null,
+            "starting_price_currency" => !empty($rr['currency']) ? $rr['currency'] : null,
+        ];
+    }
+
+    // VACATION RENTALS
+    $vrMod = $db->select("modules", ["status"], [
+        "name" => "vacation_rentals",
+        "type" => "vacation_rentals",
+    ]);
+    $featured_vacation_rentals = [];
+    if (!empty($vrMod) && $vrMod[0]["status"] == 1) {
+        $featured_vacation_rentals = $db->select("vacation_rentals", [
+            "id", "name", "property_type", "nightly_rate", "currency", "city", "country", "img",
+        ], [
+            "status" => "1",
+            "featured" => "1",
+            "ORDER" => ["id" => "DESC"],
+            "LIMIT" => [0, 6],
+        ]);
+    }
+
+    // PROPERTIES
+    $propMod = $db->select("modules", ["status"], [
+        "name" => "properties",
+        "type" => "properties",
+    ]);
+    $featured_properties = [];
+    if (!empty($propMod) && $propMod[0]["status"] == 1) {
+        $featured_properties = $db->select("properties", [
+            "id", "name", "listing_type", "property_type", "price", "currency", "rent_period", "city", "country", "img",
+        ], [
+            "status" => "1",
+            "featured" => "1",
+            "ORDER" => ["id" => "DESC"],
+            "LIMIT" => [0, 6],
+        ]);
+    }
+
+    // CMS PAGES + TRANSLATIONS
+    $cms_pages = $db->select("cms", [
+        "[>]cms_menu" => ["menu_id" => "id"]
+    ], [
+        "cms_menu.name",
+        "cms.page_name",
+        "cms.slug_url",
+        "cms.id",
+    ], ["status" => 1]);
+    $dlrow = $db->select("languages", "*", ["name" => $lang]);
+    $cms = [];
+    foreach ($cms_pages as $v) {
+        $tid = (!empty($dlrow) && isset($dlrow[0]['id'])) ? $dlrow[0]['id'] : null;
+        $tr = $tid ? $db->select("cms_translations", "*", ["page_id" => $v['id'], 'language_id' => $tid]) : [];
+        $pt = (!empty($tr) && !empty($tr[0]['post_title'])) ? $tr[0]['post_title'] : str_replace('-', ' ', $v['slug_url']);
+        $cms[] = (object)['name' => $v['name'], 'page_name' => $pt, 'slug_url' => $v['slug_url']];
+    }
+
+    // FEATURED BLOG
+    $blog = $db->select("blogs", [
+        "blogs.post_title",
+        "blogs.post_slug",
+        "blogs.post_img",
+        "blogs.id",
+    ], ["status" => 1, "LIMIT" => 3, "ORDER" => ["blogs.id" => "DESC"]]);
+
+    $base_cache = (object)[
+        "app" => $data[0] ?? null,
+        "modules" => $modules,
+        "currencies" => $currencies,
+        "languages" => $languages,
+        "featured_hotels" => $hotels,
+        "featured_tours" => $tours,
+        "featured_cars" => $cars,
+        "featured_properties" => $featured_properties,
+        "featured_vacation_rentals" => $featured_vacation_rentals,
+        "hotels_suggestions" => $hotels_suggestions,
+        "cars_suggestions" => $cars_suggestions,
+        "tours_suggestions" => $tours_suggestions,
+        "featured_flights" => $featured_flight,
+        "flights_suggestions" => $flights_suggestions,
+        "payment_gateways" => $payment_gateways,
+        "cms" => $cms,
+        "featured_blog" => $blog,
+    ];
+
+    $_SESSION['cached_response'] = $base_cache;
+    $_SESSION['cache_expire'] = time() + 300; // Cache for 5 minutes (was 0.1s)
+    return $base_cache;
+}
     /* INIT MULTI LANG */
     require './App/Lib/I18n/i18n.class.php';
     $i18n = new i18n('./lang/{LANGUAGE}.json', './cache/', 'us');

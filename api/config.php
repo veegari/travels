@@ -36,9 +36,23 @@ if ($dbUrl) {
 }
 
 function openConn() {
+    static $conn = null;
+    if ($conn !== null) {
+        return $conn;
+    }
     global $dbHost, $dbPort, $dbName, $dbUser, $dbPass;
+    // Support DATABASE_URL env var (Laravel Cloud) with fallback to defined constants
+    $dbUrl = getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? null));
+    if ($dbUrl) {
+        $p = parse_url($dbUrl);
+        $dbHost = $p['host'];
+        $dbPort = $p['port'] ?? 3306;
+        $dbName = ltrim($p['path'], '/');
+        $dbUser = $p['user'];
+        $dbPass = $p['pass'];
+    }
     try {
-        return new Medoo([
+        $conn = new Medoo([
             'type' => 'mysql',
             'host' => $dbHost,
             'port' => $dbPort,
@@ -51,6 +65,7 @@ function openConn() {
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ]
         ]);
+        return $conn;
     } catch (Exception $e) {
         error_log("Database connection failed: " . $e->getMessage());
         die(json_encode(["status" => false, "message" => "Database connection failed: " . $e->getMessage()]));
