@@ -1,25 +1,49 @@
 <?php
 
-use Medoo\Medoo;
+use Medoo\\Medoo;
 define('DEBUG', false);
 
 // EXECUTE ONLY ON LOCALHOST
-$whitelist = array( '127.0.0.1', '::1' );
-if(in_array($_SERVER['REMOTE_ADDR'], $whitelist)){
-
-// DEVELOPMENT MODE
-error_reporting(E_ALL);
-ini_set('display_errors', DEBUG ? 'On' : 'Off');
+$whitelist = array('127.0.0.1', '::1');
+if (in_array($_SERVER['REMOTE_ADDR'] ?? '', $whitelist, true)) {
+    error_reporting(E_ALL);
+    ini_set('display_errors', DEBUG ? 'On' : 'Off');
 }
 
 // API KEY
-define('api_key','api_key001');
-define('api_url', "api/"); // ADD SLASH IN THE END OF STRING
-define('api_modules', "https://api.phptravels.com"); // ADD Modules Path
+define('api_key', 'api_key001');
+define('api_url', 'api/'); // ADD SLASH IN THE END OF STRING
+define('api_modules', 'https://api.phptravels.com'); // ADD Modules Path
 
-// Database credentials are supplied by the hosting environment.
-// Keep the legacy constants so existing application code remains compatible.
-$databaseEnv = static function ($key, $default = '') {
+// Read the deployment-generated .env file for PHP-FPM compatibility.
+// Platform environment variables take precedence when PHP can see them.
+$dotenvValues = [];
+$dotenvPath = __DIR__ . '/.env';
+if (is_file($dotenvPath) && is_readable($dotenvPath)) {
+    $dotenvLines = file($dotenvPath, FILE_IGNORE_NEW_LINES);
+    foreach ($dotenvLines ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#')) {
+            continue;
+        }
+        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*)$/', $line, $matches)) {
+            continue;
+        }
+
+        $key = $matches[1];
+        $rawValue = trim($matches[2]);
+        if (strlen($rawValue) >= 2 && $rawValue[0] === '"' && substr($rawValue, -1) === '"') {
+            $decoded = json_decode($rawValue, true);
+            $dotenvValues[$key] = is_string($decoded) ? $decoded : substr($rawValue, 1, -1);
+        } elseif (strlen($rawValue) >= 2 && $rawValue[0] === "'" && substr($rawValue, -1) === "'") {
+            $dotenvValues[$key] = substr($rawValue, 1, -1);
+        } else {
+            $dotenvValues[$key] = preg_replace('/\\s+#.*$/', '', $rawValue);
+        }
+    }
+}
+
+$databaseEnv = static function ($key, $default = '') use (&$dotenvValues) {
     $value = getenv($key);
     if ($value !== false && $value !== '') {
         return $value;
@@ -30,37 +54,15 @@ $databaseEnv = static function ($key, $default = '') {
     if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
         return $_SERVER[$key];
     }
+    if (isset($dotenvValues[$key]) && $dotenvValues[$key] !== '') {
+        return $dotenvValues[$key];
+    }
     return $default;
 };
 
-// Temporary, value-free diagnostics: identify which PHP environment source exposes DB settings.
-$databaseEnvSources = static function ($key) {
-    return [
-        'getenv' => (getenv($key) !== false && getenv($key) !== ''),
-        '_ENV' => (isset($_ENV[$key]) && $_ENV[$key] !== ''),
-        '_SERVER' => (isset($_SERVER[$key]) && $_SERVER[$key] !== ''),
-    ];
-};
-
-$databaseHost = $databaseEnv('DB_HOST');
-$databaseName = $databaseEnv('DB_DATABASE');
-$databaseUser = $databaseEnv('DB_USERNAME');
-$databasePassword = $databaseEnv('DB_PASSWORD');
-
-if ($databaseHost === '' || $databaseName === '' || $databaseUser === '') {
-    $diagnosticKeys = ['DB_HOST', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DATABASE_URL'];
-    $diagnosticSources = [];
-    foreach ($diagnosticKeys as $key) {
-        $diagnosticSources[$key] = $databaseEnvSources($key);
-    }
-    error_log('Database environment diagnostic (presence only): ' . json_encode([
-        'sapi' => PHP_SAPI,
-        'sources' => $diagnosticSources,
-    ]));
-}
-
-define('server', $databaseHost);
+// Keep legacy constants so the existing PHPTravel code remains compatible.
+define('server', $databaseEnv('DB_HOST'));
 define('dbport', (int) $databaseEnv('DB_PORT', '3306'));
-define('dbname', $databaseName);
-define('username', $databaseUser);
-define('password', $databasePassword);
+define('dbname', $databaseEnv('DB_DATABASE'));
+define('username', $databaseEnv('DB_USERNAME'));
+define('password', $databaseEnv('DB_PASSWORD'));
