@@ -68,7 +68,7 @@ class CustomerAccountTest extends TestCase
 
         $user = LegacyUser::query()->where('email', 'asha@example.test')->firstOrFail();
         $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $user->email_code);
-        $this->assertSame(md5('strong-password'), $user->password);
+        $this->assertTrue(Hash::check('strong-password', $user->password));
     }
 
     public function test_duplicate_customer_email_is_rejected(): void
