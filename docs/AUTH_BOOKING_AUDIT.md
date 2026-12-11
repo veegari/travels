@@ -85,3 +85,20 @@ Audit baseline: `laravel-cloud-deployment-fixes`, commit `51e3e3f03dacc7df42ff97
 - The required supplier environment variable names are listed in the root and Laravel `.env.example` files. Replacement secrets must be supplied through Laravel Cloud Secrets / Environment Variables before enabling those fallbacks.
 - This cleanup does not remove the old values from Git history or other branches. Rotate any provider credentials that were active or exposed.
 - A separate 4.3 MB SQL backup named `patikana_backup.sql` is tracked in the repository. Its contents have not been inspected in this audit because it may contain personal data, account records, or integration secrets. Treat it as sensitive, do not use it as a CI fixture, and move it to controlled backup storage after confirming its purpose and retention requirements.
+
+
+## Role-schema discrepancy requiring production verification
+
+- The legacy admin header appears to query `users_roles` using the logged-in `user_id`.
+- However, the checked-in installation schema defines `users_roles` with only `id`, `type_name`, and JSON `permissions`; it has no `user_id` column.
+- The legacy `users` table contains `user_type`, which may be intended to match `users_roles.type_name`, but this must not be assumed.
+- This is a material mismatch between the code and checked-in schema. Before implementing admin authorization, compare the actual production schema (read-only) with the installation schema and determine the real role lookup rule. Do not run a migration or alter the live table to resolve it during this phase.
+
+## Implemented on `laravel-migration`
+
+- Added `App\\Models\\LegacyUser` mapped to the existing `users` table, with the legacy primary key and no automatic timestamp writes.
+- Added a custom Laravel Eloquent user provider. It accepts a valid legacy MD5 password once, upgrades the same database row to Laravel's configured password hash, and continues to validate modern hashes.
+- Registered the provider in Laravel's authentication configuration.
+- Added automated tests for valid legacy upgrade, invalid password rejection, inactive account rejection, modern password hashes, and the Laravel session login flow.
+- GitHub Actions CI completed successfully for the auth compatibility changes and the environment-only credential fallback changes. The workflow also lints the touched legacy configuration files.
+- These tests use an isolated in-memory SQLite schema. They do not connect to or mutate the production database.
