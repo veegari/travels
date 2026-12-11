@@ -11,6 +11,15 @@ Route::middleware('guest')->group(function (): void {
         ->middleware('throttle:5,1')
         ->name('customer.login.submit');
 
+    Route::get('/forgot-password', [CustomerAccountController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [CustomerAccountController::class, 'sendResetLink'])
+        ->middleware('throttle:3,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [CustomerAccountController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [CustomerAccountController::class, 'resetPassword'])
+        ->middleware('throttle:5,1')
+        ->name('password.update');
+
     Route::get('/signup', [CustomerAccountController::class, 'showSignup'])->name('customer.signup');
     Route::post('/signup', [CustomerAccountController::class, 'signup'])
         ->middleware('throttle:3,1')
