@@ -1,0 +1,10 @@
+[03-Dec-2026 10:58:50 Europe/Berlin] PHP Fatal error:  Uncaught TypeError: Unsupported operand types: string * float in D:\webs\htdocs\umepata\api\routes\Tours.php:443
+Stack trace:
+#0 [internal function]: {closure:D:\webs\htdocs\umepata\api\routes\Tours.php:376}()
+#1 D:\webs\htdocs\umepata\api\index.php(4): call_user_func_array(Object(Closure), Array)
+#2 D:\webs\htdocs\umepata\api\index.php(4): AppRouter\Router->call(Object(Closure), Array)
+#3 D:\webs\htdocs\umepata\api\index.php(4): AppRouter\Router->dispatch('POST', '/tour/details')
+#4 D:\webs\htdocs\umepata\api\index.php(55): AppRouter\Router->dispatchGlobal()
+#5 {main}
+  thrown in D:\webs\htdocs\umepata\api\routes\Tours.php on line 443
+[11-Dec-2026 00:02:00 Europe/Berlin] PHP Fatal error:  Maximum execution time of 300 seconds exceeded in D:\webs\htdocs\umepata\vendor\catfan\medoo\src\Medoo.php on line 565
