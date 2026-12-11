@@ -33,4 +33,4 @@ The initial foundation provides a health endpoint at \`/up\`, a JSON endpoint at
 
 The starter application deliberately does not include migrations for the legacy PHPTravel tables, does not connect to production during tests, and does not perform booking or payment operations. Those will be introduced only after schema and workflow mapping.
 
-CI runs Composer validation, dependency installation, and the Laravel smoke tests on the migration branch.
+CI runs Composer validation, dependency installation, and the Laravel smoke tests on the migration branch. The smoke tests do not connect to a database.
