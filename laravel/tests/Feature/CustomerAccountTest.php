@@ -55,6 +55,20 @@ class CustomerAccountTest extends TestCase
             $table->timestamp('created_at')->nullable();
         });
 
+        foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $tableName) {
+            Schema::create($tableName, function (Blueprint $table): void {
+                $table->increments('booking_id');
+                $table->string('user_id');
+                $table->string('booking_ref_no')->nullable();
+                $table->string('module_type')->nullable();
+                $table->string('booking_date')->nullable();
+                $table->string('booking_status')->nullable();
+                $table->string('payment_status')->nullable();
+                $table->string('currency_markup')->nullable();
+                $table->string('price_markup')->nullable();
+            });
+        }
+
         Schema::create('currencies', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
@@ -276,6 +290,64 @@ class CustomerAccountTest extends TestCase
             'phone' => '255754123456',
             'city' => 'Arusha',
         ]);
+    }
+
+
+    public function test_customer_bookings_are_scoped_to_the_signed_in_user(): void
+    {
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456130',
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'email' => 'bookings@example.test',
+            'password' => md5('password123'),
+            'status' => '1',
+            'currency_id' => 'USD',
+            'user_type' => 'Customer',
+        ]);
+
+        DB::table('flights_bookings')->insert([
+            'user_id' => $user->user_id,
+            'booking_ref_no' => 'OWN-BOOKING',
+            'module_type' => 'flights',
+            'booking_date' => '2026-12-10',
+            'booking_status' => 'confirmed',
+            'payment_status' => 'paid',
+            'currency_markup' => 'USD',
+            'price_markup' => '450',
+        ]);
+        DB::table('flights_bookings')->insert([
+            'user_id' => 'another-customer',
+            'booking_ref_no' => 'OTHER-BOOKING',
+            'module_type' => 'flights',
+            'booking_date' => '2026-12-10',
+            'booking_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ]);
+
+        $this->actingAs($user)->get(route('customer.bookings'))
+            ->assertOk()
+            ->assertSee('OWN-BOOKING')
+            ->assertDontSee('OTHER-BOOKING');
+    }
+
+    public function test_customer_wallet_shows_only_the_signed_in_users_balance(): void
+    {
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456131',
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'email' => 'wallet@example.test',
+            'password' => md5('password123'),
+            'status' => '1',
+            'currency_id' => 'USD',
+            'user_type' => 'Customer',
+        ]);
+        $user->forceFill(['balance' => '2500'])->save();
+
+        $this->actingAs($user)->get(route('customer.wallet'))
+            ->assertOk()
+            ->assertSee('USD 2500');
     }
 
     public function test_dashboard_requires_authentication(): void
