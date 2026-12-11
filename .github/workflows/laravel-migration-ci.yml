@@ -32,6 +32,8 @@ jobs:
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan test
+      - name: Lint Laravel console routes
+        run: php -l routes/console.php
       - name: Lint touched legacy configuration files
         run: |
           php -l ../credentials.php
