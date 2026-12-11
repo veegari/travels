@@ -34,3 +34,14 @@ The initial foundation provides a health endpoint at \`/up\`, a JSON endpoint at
 The starter application deliberately does not include migrations for the legacy PHPTravel tables, does not connect to production during tests, and does not perform booking or payment operations. Those will be introduced only after schema and workflow mapping.
 
 CI runs Composer validation, dependency installation, and the Laravel smoke tests on the migration branch. The smoke tests do not connect to a database.
+
+
+## Read-only production schema comparison
+
+After this Laravel application is connected to the intended MySQL database in a controlled environment, run:
+
+```sh
+php artisan legacy:schema-audit --json
+```
+
+The command reads only MySQL `INFORMATION_SCHEMA` metadata (table names, column definitions, and foreign-key metadata). It does not read application rows, change schema, create migrations, or modify data. Use the output to compare the actual database with the historical install schema, especially the unresolved `users_roles.user_id` discrepancy. Do not run migrations as part of this check.
