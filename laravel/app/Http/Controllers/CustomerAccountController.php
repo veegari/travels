@@ -62,7 +62,7 @@ class CustomerAccountController extends Controller
             'password' => ['required', 'string', 'min:8', 'max:128'],
         ]);
 
-        if (config('services.recaptcha.secret')) {
+        if (config('services.recaptcha.site_key') && config('services.recaptcha.secret')) {
             $captcha = $request->input('g-recaptcha-response');
             $response = \Illuminate\Support\Facades\Http::asForm()->timeout(8)->post(
                 'https://www.google.com/recaptcha/api/siteverify',
@@ -95,7 +95,7 @@ class CustomerAccountController extends Controller
                 ->withInput($request->except('password'));
         }
 
-        $phone = preg_replace('/[^A-Za-z0-9-]/', '', str_replace(' ', '', $validated['phone']));
+        $phone = preg_replace('/\\D+/', '', $validated['phone']);
         $userCode = (string) now()->format('YmdHis').random_int(100, 999);
         $emailCode = (string) random_int(100000, 999999);
 
@@ -108,7 +108,7 @@ class CustomerAccountController extends Controller
                 'phone_country_code' => (string) $validated['phone_country_code'],
                 'phone' => $phone,
                 'email_code' => $emailCode,
-                'password' => md5($validated['password']),
+                'password' => Hash::make($validated['password']),
                 'status' => '0',
                 'currency_id' => $currency,
                 'user_type' => 'Customer',
