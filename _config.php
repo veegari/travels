@@ -33,8 +33,34 @@ $databaseEnv = static function ($key, $default = '') {
     return $default;
 };
 
-define('server', $databaseEnv('DB_HOST'));
+// Temporary, value-free diagnostics: identify which PHP environment source exposes DB settings.
+$databaseEnvSources = static function ($key) {
+    return [
+        'getenv' => (getenv($key) !== false && getenv($key) !== ''),
+        '_ENV' => (isset($_ENV[$key]) && $_ENV[$key] !== ''),
+        '_SERVER' => (isset($_SERVER[$key]) && $_SERVER[$key] !== ''),
+    ];
+};
+
+$databaseHost = $databaseEnv('DB_HOST');
+$databaseName = $databaseEnv('DB_DATABASE');
+$databaseUser = $databaseEnv('DB_USERNAME');
+$databasePassword = $databaseEnv('DB_PASSWORD');
+
+if ($databaseHost === '' || $databaseName === '' || $databaseUser === '') {
+    $diagnosticKeys = ['DB_HOST', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DATABASE_URL'];
+    $diagnosticSources = [];
+    foreach ($diagnosticKeys as $key) {
+        $diagnosticSources[$key] = $databaseEnvSources($key);
+    }
+    error_log('Database environment diagnostic (presence only): ' . json_encode([
+        'sapi' => PHP_SAPI,
+        'sources' => $diagnosticSources,
+    ]));
+}
+
+define('server', $databaseHost);
 define('dbport', (int) $databaseEnv('DB_PORT', '3306'));
-define('dbname', $databaseEnv('DB_DATABASE'));
-define('username', $databaseEnv('DB_USERNAME'));
-define('password', $databaseEnv('DB_PASSWORD'));
+define('dbname', $databaseName);
+define('username', $databaseUser);
+define('password', $databasePassword);
