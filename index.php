@@ -154,6 +154,17 @@ function base() {
     }
 
     // CURRENCIES + LANGUAGES + PAYMENT GATEWAYS
+    // DEFAULT CURRENCY + LANGUAGE
+    $defCur = $db->select("currencies", "*", ["status" => 1, "default" => 1]);
+    $defCurName = !empty($defCur) ? $defCur[0]['name'] : 'USD';
+    $cur = !empty($_POST["currency"]) ? $_POST["currency"] : $defCurName;
+    $defLang = $db->select("languages", "*", ["status" => 1, "default" => 1]);
+    $lang = !empty($_POST["language"]) ? $_POST["language"] : (!empty($defLang) ? $defLang[0]['name'] : 'en');
+
+    // APP SETTINGS + MODULES
+    $data = $db->select("settings", "*", []);
+    $modules = $db->select("modules", "*", ["status" => 1]);
+
     $currencies = $db->select("currencies", [
         "[>]countries" => ["country" => "iso"]
     ], [
