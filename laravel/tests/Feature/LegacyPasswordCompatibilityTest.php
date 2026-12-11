@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\LegacyEloquentUserProvider;
 use App\Models\LegacyUser;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
@@ -91,4 +92,22 @@ class LegacyPasswordCompatibilityTest extends TestCase
 
         $this->assertTrue($provider->validateCredentials($user, ['password' => 'modern-password']));
     }
+    public function test_laravel_session_login_uses_legacy_provider_and_upgrades_hash(): void
+    {
+        $user = LegacyUser::create([
+            'user_id' => 'legacy-1005',
+            'email' => 'session-login@example.test',
+            'password' => md5('session-password'),
+            'status' => '1',
+        ]);
+
+        $this->assertTrue(Auth::guard('web')->attempt([
+            'email' => 'session-login@example.test',
+            'password' => 'session-password',
+        ]));
+
+        $this->assertAuthenticatedAs($user->fresh());
+        $this->assertTrue(Hash::check('session-password', $user->fresh()->password));
+    }
+
 }
