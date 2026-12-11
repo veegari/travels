@@ -25,3 +25,12 @@ php artisan serve
 \`\`\`
 
 Set a disposable local/test database before running any future database tests.
+
+
+## Current foundation scope
+
+The initial foundation provides a health endpoint at \`/up\`, a JSON endpoint at \`/api/health\`, Laravel's standard web/API routing bootstrap, a test suite, and Laravel Cloud-friendly database URL configuration. The MySQL connection accepts \`DATABASE_URL\` first and \`DB_URL\` as a fallback, while retaining individual \`DB_*\` settings for local development.
+
+The starter application deliberately does not include migrations for the legacy PHPTravel tables, does not connect to production during tests, and does not perform booking or payment operations. Those will be introduced only after schema and workflow mapping.
+
+CI runs Composer validation, dependency installation, and the Laravel smoke tests on the migration branch.
