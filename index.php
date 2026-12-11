@@ -82,6 +82,21 @@ $api_key = "api_key001";
 $base_cache = null;
 $db_conn = null;
 
+// Convert associative arrays to objects recursively for PHP 8.4 compatibility
+function array_to_object($data) {
+    if (is_array($data)) {
+        if (array_is_list($data)) {
+            return array_map('array_to_object', $data);
+        }
+        $obj = new stdClass();
+        foreach ($data as $key => $value) {
+            $obj->{$key} = array_to_object($value);
+        }
+        return $obj;
+    }
+    return $data;
+}
+
 // SINGLETON DB CONNECTION (reused across base() calls and API routes)
 function get_db() {
     global $db_conn;
@@ -144,7 +159,8 @@ function base() {
     }
     // Session cache: reuse data across requests within the same user session (5 minutes)
     if (isset($_SESSION['cached_response']) && time() < $_SESSION['cache_expire']) {
-        return $base_cache = $_SESSION['cached_response'];
+        $base_cache = array_to_object($_SESSION['cached_response']);
+        return $base_cache;
     }
 
     $db = get_db();
@@ -458,6 +474,7 @@ function base() {
 
     $_SESSION['cached_response'] = $base_cache;
     $_SESSION['cache_expire'] = time() + 300; // Cache for 5 minutes (was 0.1s)
+    $base_cache = array_to_object($base_cache);
     return $base_cache;
 }
 
