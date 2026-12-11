@@ -1,70 +1,70 @@
 <?php
 
-// ======================= GOOGLE LOGIN CREATIONALS
-const google_login = true;
-$google_client_id = '48292472266-agb9cjbo6v6ala0cdrc4c1r936env6iu';
+/**
+ * Legacy PHPTravel credential compatibility layer.
+ *
+ * Secrets must be supplied by the deployment environment. This file intentionally
+ * contains no live credentials and keeps the legacy constant names available
+ * while the application is being migrated to Laravel.
+ */
 
-// ======================= Facebbok LOGIN CREATIONALS
-const facebook_login = true;
-$facebook_client_id = '1065505746900715';
+$google_client_id = getenv('GOOGLE_CLIENT_ID') ?: '';
+$facebook_client_id = getenv('FACEBOOK_CLIENT_ID') ?: '';
+$twitter_consumer_key = getenv('TWITTER_CONSUMER_KEY') ?: '';
+$twitter_consumer_secret = getenv('TWITTER_CONSUMER_SECRET') ?: '';
+$instagram_consumer_key = getenv('INSTAGRAM_CONSUMER_KEY') ?: '';
+$instagram_consumer_secret = getenv('INSTAGRAM_CONSUMER_SECRET') ?: '';
+$geo_ip_cred = getenv('GEO_IP_CRED') ?: '';
+$api_layer_key = getenv('API_LAYER_KEY') ?: '';
+$google_map_key = getenv('GOOGLE_MAP_KEY') ?: '';
 
-// ======================= TWITTER LOGIN CREATIONALS
-const twitter_login = false;
-$twitter_consumer_key = 'MjVcT3r1vwAsSCN2hZqTCIpOc';
-$twitter_consumer_secret = 'oG2vT3QmuWo6G9p5UlGQovtVZC45FI95dAxuTvZgz6IaTKvNoV';
+$is_https = (
+    (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+);
+$scheme = $is_https ? 'https://' : 'http://';
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$root = $scheme . $host;
 
-// ======================= Instagram LOGIN CREATIONALS
-const instagram_login = false;
-$instagram_consumer_key = '1051319635876673';
-$instagram_consumer_secret = '42cd4496926288cc9084e84ea06ef92a';
-
-// SIGNUP NEW API KEY AT : https://www.ip2location.io
-// ======================= IP2LOCATION.IO API CRDENTIALs
-$geo_ip_cred = "BD365E594553B668F99B361F3CD95613";
-
-// REQUEST TYPE 
-$uri = explode('/', $_SERVER['REQUEST_URI']);
-if ($_SERVER['HTTP_HOST'] == 'localhost') {
-    $root = (isset($_SERVER['HTTPS']) ? "https://" : "http://") . $_SERVER['HTTP_HOST'] . '/' . $uri[1];
-    define("google_client_id", '48292472266-agb9cjbo6v6ala0cdrc4c1r936env6iu');
-    define("facebook_client_id", '1065505746900715');
-    define("twitter_consumer_key", 'yIJWHEnLiqSiTSM9Nw4vX8c7y');
-    define("twitter_consumer_secret", 'Mn2Q5GsApaiOwLfYPsPX95OJuIuU85cyCcOrTxZsMhaAhYc9Fz');
-    define("twitter_redirect_url", $root."/Social_Login");
-    define("instagram_consumer_key", '1051319635876673');
-    define("instagram_consumer_secret", '42cd4496926288cc9084e84ea06ef92a');
-    // for check on localhost this comment line work
-    // define("instagram_redirect_url", 'https://localhost/v9/Social_Login');
-     define("instagram_redirect_url",  $root."/Social_Login");// run for server side this line work
-
-} else {
-
-    $root = (isset($_SERVER['HTTPS']) ? "https://" : "http://") . $_SERVER['HTTP_HOST'];
-    define("google_client_id", $google_client_id);
-    define("facebook_client_id", $facebook_client_id);
-    define("twitter_consumer_key", $twitter_consumer_key);
-    define("twitter_consumer_secret", $twitter_consumer_secret);
-    define("twitter_redirect_url", $root."Social_Login");
-    define("instagram_consumer_key", $instagram_consumer_key);
-    define("instagram_consumer_secret", $instagram_consumer_secret);
-    define("instagram_redirect_url", $root."Social_Login");
-
-
+if ($host === 'localhost' && !empty($_SERVER['SCRIPT_NAME'])) {
+    $uri = explode('/', $_SERVER['REQUEST_URI'] ?? '/');
+    $root .= '/' . ($uri[1] ?? '');
 }
-// PHPTravels 9.1 credential aliases. Existing local credentials above remain authoritative.
-if (!defined('API_LAYER_KEY')) define('API_LAYER_KEY', 'tV49I6NAZAujknDAtR6ywfhlBlytvZ9P');
-if (!defined('api_layer_key')) define('api_layer_key', API_LAYER_KEY);
-if (!defined('GEO_IP_CRED')) define('GEO_IP_CRED', isset($geo_ip_cred) ? $geo_ip_cred : '');
-if (!defined('GOOGLE_MAP_KEY')) define('GOOGLE_MAP_KEY', '');
-if (!defined('GOOGLE_CLIENT_ID')) define('GOOGLE_CLIENT_ID', defined('google_client_id') ? google_client_id : '');
-if (!defined('FACEBOOK_CLIENT_ID')) define('FACEBOOK_CLIENT_ID', defined('facebook_client_id') ? facebook_client_id : '');
-if (!defined('TWITTER_CONSUMER_KEY')) define('TWITTER_CONSUMER_KEY', defined('twitter_consumer_key') ? twitter_consumer_key : '');
-if (!defined('TWITTER_CONSUMER_SECRET')) define('TWITTER_CONSUMER_SECRET', defined('twitter_consumer_secret') ? twitter_consumer_secret : '');
-if (!defined('INSTAGRAM_CONSUMER_KEY')) define('INSTAGRAM_CONSUMER_KEY', defined('instagram_consumer_key') ? instagram_consumer_key : '');
-if (!defined('INSTAGRAM_CONSUMER_SECRET')) define('INSTAGRAM_CONSUMER_SECRET', defined('instagram_consumer_secret') ? instagram_consumer_secret : '');
-if (!defined('TWITTER_REDIRECT_URL')) define('TWITTER_REDIRECT_URL', defined('twitter_redirect_url') ? twitter_redirect_url : '');
-if (!defined('INSTAGRAM_REDIRECT_URL')) define('INSTAGRAM_REDIRECT_URL', defined('instagram_redirect_url') ? instagram_redirect_url : '');
-if (!defined('GOOGLE_LOGIN_ENABLED')) define('GOOGLE_LOGIN_ENABLED', defined('google_client_id') && google_client_id !== '');
-if (!defined('FACEBOOK_LOGIN_ENABLED')) define('FACEBOOK_LOGIN_ENABLED', defined('facebook_client_id') && facebook_client_id !== '');
-if (!defined('TWITTER_LOGIN_ENABLED')) define('TWITTER_LOGIN_ENABLED', defined('twitter_consumer_key') && twitter_consumer_key !== '');
-if (!defined('INSTAGRAM_LOGIN_ENABLED')) define('INSTAGRAM_LOGIN_ENABLED', defined('instagram_consumer_key') && instagram_consumer_key !== '');
+
+// Keep legacy constant names for existing integrations.
+$legacy_constants = [
+    'google_login' => $google_client_id !== '',
+    'facebook_login' => $facebook_client_id !== '',
+    'twitter_login' => $twitter_consumer_key !== '' && $twitter_consumer_secret !== '',
+    'instagram_login' => $instagram_consumer_key !== '' && $instagram_consumer_secret !== '',
+    'google_client_id' => $google_client_id,
+    'facebook_client_id' => $facebook_client_id,
+    'twitter_consumer_key' => $twitter_consumer_key,
+    'twitter_consumer_secret' => $twitter_consumer_secret,
+    'twitter_redirect_url' => $root . '/Social_Login',
+    'instagram_consumer_key' => $instagram_consumer_key,
+    'instagram_consumer_secret' => $instagram_consumer_secret,
+    'instagram_redirect_url' => $root . '/Social_Login',
+    'API_LAYER_KEY' => $api_layer_key,
+    'api_layer_key' => $api_layer_key,
+    'GEO_IP_CRED' => $geo_ip_cred,
+    'GOOGLE_MAP_KEY' => $google_map_key,
+    'GOOGLE_CLIENT_ID' => $google_client_id,
+    'FACEBOOK_CLIENT_ID' => $facebook_client_id,
+    'TWITTER_CONSUMER_KEY' => $twitter_consumer_key,
+    'TWITTER_CONSUMER_SECRET' => $twitter_consumer_secret,
+    'INSTAGRAM_CONSUMER_KEY' => $instagram_consumer_key,
+    'INSTAGRAM_CONSUMER_SECRET' => $instagram_consumer_secret,
+    'TWITTER_REDIRECT_URL' => $root . '/Social_Login',
+    'INSTAGRAM_REDIRECT_URL' => $root . '/Social_Login',
+    'GOOGLE_LOGIN_ENABLED' => $google_client_id !== '',
+    'FACEBOOK_LOGIN_ENABLED' => $facebook_client_id !== '',
+    'TWITTER_LOGIN_ENABLED' => $twitter_consumer_key !== '' && $twitter_consumer_secret !== '',
+    'INSTAGRAM_LOGIN_ENABLED' => $instagram_consumer_key !== '' && $instagram_consumer_secret !== '',
+];
+
+foreach ($legacy_constants as $name => $value) {
+    if (!defined($name)) {
+        define($name, $value);
+    }
+}
