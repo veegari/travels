@@ -31,6 +31,12 @@ class CustomerAccountTest extends TestCase
             $table->string('status')->default('0');
             $table->string('currency_id');
             $table->string('user_type')->nullable();
+            $table->string('country_code')->nullable();
+            $table->string('state')->nullable();
+            $table->string('city')->nullable();
+            $table->string('address1')->nullable();
+            $table->string('address2')->nullable();
+            $table->string('balance')->default('0');
             $table->dateTime('created_at')->nullable();
         });
 
