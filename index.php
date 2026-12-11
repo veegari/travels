@@ -8,6 +8,7 @@
 
     use AppRouter\Router;
     use Curl\Curl;
+    use Medoo\Medoo;
 
     // GET SERVER ROOT PATH
     $root=(isset($_SERVER['HTTPS']) ? "https://" : "http://").$_SERVER['HTTP_HOST'];
