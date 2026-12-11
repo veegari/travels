@@ -232,7 +232,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
                 'email' => $email,
                 'token' => $validated['token'],
                 'password' => $validated['password'],
-                'password_confirmation' => $validated['password_confirmation'],
+                'password_confirmation' => $request->input('password_confirmation'),
             ],
             function (LegacyUser $user, string $password): void {
                 $user->forceFill(['password' => Hash::make($password)])->save();
