@@ -1,0 +1,37 @@
+name: Laravel migration checks
+
+on:
+  push:
+    branches:
+      - laravel-migration
+    paths:
+      - "laravel/**"
+      - ".github/workflows/laravel-migration-ci.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "laravel/**"
+      - ".github/workflows/laravel-migration-ci.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: laravel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, mbstring, openssl, pdo_mysql, sqlite3
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: \${{ runner.os }}-composer-\${{ hashFiles('laravel/composer.json') }}
+          restore-keys: \${{ runner.os }}-composer-
+      - run: composer validate --strict
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan test
