@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - laravel-migration
-    paths:
-      - "laravel/**"
-      - ".github/workflows/laravel-migration-ci.yml"
   pull_request:
     branches:
       - master
