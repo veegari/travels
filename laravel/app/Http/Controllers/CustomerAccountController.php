@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
 class CustomerAccountController extends \Illuminate\Routing\Controller
@@ -32,7 +33,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
 
         $credentials['user_type'] = 'Customer';
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($credentials, false)) {
             return back()->withErrors([
                 'email' => 'The email address or password is incorrect, or this account is not an active customer account.',
             ])->onlyInput('email');
