@@ -35,6 +35,10 @@ Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountControl
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
+    Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
+    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+    Route::get('/wallet', [CustomerAccountController::class, 'wallet'])->name('customer.wallet');
     Route::post('/logout', [CustomerAccountController::class, 'logout'])->name('customer.logout');
     // Retain the legacy logout URL during the transition.
     Route::get('/logout', [CustomerAccountController::class, 'logout']);
