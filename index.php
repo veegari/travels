@@ -117,18 +117,28 @@ function get_db() {
     $dbUrl = getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? null));
     if ($dbUrl) {
         $p = parse_url($dbUrl);
+        if ($p === false || empty($p['host']) || empty($p['path']) || empty($p['user'])) {
+            error_log('Database configuration error: DATABASE_URL is invalid.');
+            return false;
+        }
         $host = $p['host'];
         $port = $p['port'] ?? 3306;
         $name = ltrim($p['path'], '/');
-        $user = $p['user'];
-        $pass = $p['pass'];
+        $user = rawurldecode($p['user']);
+        $pass = rawurldecode($p['pass'] ?? '');
     } else {
         $host = server;
-        $port = 3306;
+        $port = dbport;
         $name = dbname;
         $user = username;
         $pass = password;
     }
+
+    if ($host === '' || $name === '' || $user === '') {
+        error_log('Database configuration error: set DB_HOST, DB_DATABASE and DB_USERNAME (and DB_PASSWORD if required).');
+        return false;
+    }
+
     try {
         $db_conn = new Medoo([
             'type' => 'mysql',
