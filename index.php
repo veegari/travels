@@ -460,7 +460,24 @@ function base() {
     $_SESSION['cache_expire'] = time() + 300; // Cache for 5 minutes (was 0.1s)
     return $base_cache;
 }
-    /* INIT MULTI LANG */
+
+// Set session variables from base data for legacy code compatibility
+if (!isset($_SESSION['phptravels_client_currency'])) {
+    $_SESSION['phptravels_client_currency'] = isset($base_cache->currencies) && !empty($base_cache->currencies)
+        ? array_values(array_filter($base_cache->currencies, fn($c) => $c->default == 1))[0]->name
+        : 'USD';
+}
+if (!isset($_SESSION['phptravels_client_language_name'])) {
+    $_SESSION['phptravels_client_language_name'] = isset($base_cache->languages) && !empty($base_cache->languages)
+        ? $base_cache->languages[0]->name ?? 'en'
+        : 'en';
+}
+if (!isset($_SESSION['phptravels_client_language_country'])) {
+    $_SESSION['phptravels_client_language_country'] = isset($base_cache->languages) && !empty($base_cache->languages)
+        ? $base_cache->languages[0]->country_id ?? ''
+        : '';
+}
+/* INIT MULTI LANG */
     require './App/Lib/I18n/i18n.class.php';
     $i18n = new i18n('./lang/{LANGUAGE}.json', './cache/', 'us');
 
@@ -471,8 +488,15 @@ function base() {
         $i18n->setForcedLang($_SESSION['phptravels_client_language_country']);
         $i18n->init();
     } else {
-        $_SESSION['phptravels_client_language_dir'] = ($default_lang[0]->type);
-        $i18n->setForcedLang(strtolower($default_lang[0]->country_id));
+        // Fallback: use default language from base data
+        $default_lang = array_values(array_filter(base()->languages, fn($obj) => $obj->default == 1));
+        $_SESSION['phptravels_client_language_dir'] = !empty($default_lang)
+            ? $default_lang[0]->type ?? 'ltr'
+            : 'ltr';
+        $country_id = !empty($default_lang)
+            ? $default_lang[0]->country_id ?? ''
+            : '';
+        $i18n->setForcedLang(strtolower($country_id));
         $i18n->init();
     }
 
