@@ -20,6 +20,7 @@
             <label><input type="checkbox" name="remember" value="1"> Remember me</label>
             <button type="submit">Sign in</button>
         </form>
+        <p><a href="{{ route('password.request') }}">Forgot your password?</a></p>
         <p><a href="{{ route('customer.signup') }}">Create an account</a></p>
     </main>
 </body>
