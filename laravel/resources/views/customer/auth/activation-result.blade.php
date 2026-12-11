@@ -6,7 +6,7 @@
         <h1>{{ $activated ? 'Account activated' : 'Activation link unavailable' }}</h1>
         <p>{{ $message }}</p>
         @if ($activated)
-            <a href="{{ route('customer.login') }}">Sign in</a>
+            <a href="{{ route('login') }}">Sign in</a>
         @else
             <a href="{{ route('customer.signup') }}">Create an account</a>
         @endif
