@@ -32,3 +32,8 @@ jobs:
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan test
+      - name: Lint touched legacy configuration files
+        run: |
+          php -l ../credentials.php
+          php -l ../api/routes/creds.php
+          php -l ../_config.php
