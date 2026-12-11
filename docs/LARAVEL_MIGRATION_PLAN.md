@@ -136,7 +136,9 @@ The next audit pass must establish:
 - [x] Create isolated Laravel 13 foundation under `laravel/` so the legacy root application remains intact.
 - [x] Add `/up` and `/api/health` smoke-test coverage and GitHub Actions CI.
 - [ ] Complete admin permission, booking lifecycle, integration, and storage inventory.
-- [ ] Verify current CI after the latest config hardening changes.
+- [x] Add a legacy users Eloquent model and one-time MD5-to-Laravel password upgrade provider, with tests for successful/failed/inactive and modern-hash logins.
+- [x] Move legacy OAuth/GeoIP and supplier fallback credentials out of tracked PHP source into environment-variable references; rotate exposed values separately.
+- [ ] Verify current CI after the latest config hardening changes, including lint of the touched legacy config files.
 - [ ] Begin feature-by-feature migration and testing.
 
 No production deployment, database mutation, or pull request merge is part of this initial phase.
