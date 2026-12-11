@@ -9,6 +9,9 @@ cache/**
 db/*
 composer.lock
 # Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
 /credentials.php
 /php.ini
 /error.logs

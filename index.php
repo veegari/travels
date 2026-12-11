@@ -1,9 +1,9 @@
 <?php
 
-    ini_set('display_errors', 1);
-    ini_set('display_startup_errors', 1);
-    ini_set('log_errors', 1);
-    ini_set('error_log', 'error.logs');
+    // Keep PHP diagnostics out of public responses in production.
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    ini_set('log_errors', '1');
     error_reporting(E_ALL);
 
     use AppRouter\Router;
@@ -84,16 +84,27 @@ $db_conn = null;
 
 // Convert associative arrays to objects recursively for PHP 8.4 compatibility
 function array_to_object($data) {
+    // Medoo returns rows as arrays, while the application expects objects.
+    // The base cache itself is an object, so recurse through objects as well.
+    if (is_object($data)) {
+        foreach ($data as $key => $value) {
+            $data->{$key} = array_to_object($value);
+        }
+        return $data;
+    }
+
     if (is_array($data)) {
         if (array_is_list($data)) {
             return array_map('array_to_object', $data);
         }
+
         $obj = new stdClass();
         foreach ($data as $key => $value) {
             $obj->{$key} = array_to_object($value);
         }
         return $obj;
     }
+
     return $data;
 }
 
@@ -106,18 +117,28 @@ function get_db() {
     $dbUrl = getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? null));
     if ($dbUrl) {
         $p = parse_url($dbUrl);
+        if ($p === false || empty($p['host']) || empty($p['path']) || empty($p['user'])) {
+            error_log('Database configuration error: DATABASE_URL is invalid.');
+            return false;
+        }
         $host = $p['host'];
         $port = $p['port'] ?? 3306;
         $name = ltrim($p['path'], '/');
-        $user = $p['user'];
-        $pass = $p['pass'];
+        $user = rawurldecode($p['user']);
+        $pass = rawurldecode($p['pass'] ?? '');
     } else {
         $host = server;
-        $port = 3306;
+        $port = dbport;
         $name = dbname;
         $user = username;
         $pass = password;
     }
+
+    if ($host === '' || $name === '' || $user === '') {
+        error_log('Database configuration error: set DB_HOST, DB_DATABASE and DB_USERNAME (and DB_PASSWORD if required).');
+        return false;
+    }
+
     try {
         $db_conn = new Medoo([
             'type' => 'mysql',
