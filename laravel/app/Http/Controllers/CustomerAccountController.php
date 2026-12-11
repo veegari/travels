@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
-class CustomerAccountController extends Controller
+class CustomerAccountController extends BaseController
 {
     public function showLogin(): View|RedirectResponse
     {
