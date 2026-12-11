@@ -17,7 +17,6 @@
             <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
             <label for="password">Password</label>
             <input id="password" name="password" type="password" required autocomplete="current-password">
-            <label><input type="checkbox" name="remember" value="1"> Remember me</label>
             <button type="submit">Sign in</button>
         </form>
         <p><a href="{{ route('password.request') }}">Forgot your password?</a></p>
