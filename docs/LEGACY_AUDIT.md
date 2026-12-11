@@ -89,3 +89,11 @@ The repository also contains SQL backup/dump files. Their contents and data sens
 - [ ] Identify cron/scheduled tasks, webhooks, and direct PHP endpoints.
 - [ ] Inventory upload directories and current storage references.
 - [ ] Establish sanitized test fixtures and a non-production database before framework cutover.
+
+
+## Schema integrity observations from the checked-in install schema
+
+- Of the 61 table definitions, 59 have a primary key in the dump. The two relationship tables `tours_exclusions_rel` and `tours_inclusions_rel` do not declare a primary key.
+- Only four foreign-key constraints are declared in the checked-in schema, all around hotel rate contracts and vacation-rental records. Many logical relationships are therefore enforced by application code rather than database constraints.
+- This reinforces the decision to avoid generating broad Eloquent relationship migrations or adding constraints automatically. First map real data integrity and production schema drift; then add only explicitly approved, backward-compatible constraints if needed.
+- The dump header dates the schema export to August 2024. Treat it as a historical installation schema, not proof of the current production schema.
