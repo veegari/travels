@@ -481,7 +481,7 @@ if (!isset($_SESSION['phptravels_client_language_country'])) {
     require './App/Lib/I18n/i18n.class.php';
     $i18n = new i18n('./lang/{LANGUAGE}.json', './cache/', 'us');
 
-    $default_lang = array_values(array_filter(base()->languages, fn($obj) => $obj->default == 1));
+    $default_lang = array_values(array_filter(base()->languages, fn($obj) => (is_array($obj) ? ($obj['default'] ?? 0) : ($obj->default ?? 0)) == 1));
 
     // CHECK IF LANGUAGE EXIST IN SESSION
     if (isset($_SESSION['phptravels_client_language_country'])) {
@@ -489,7 +489,7 @@ if (!isset($_SESSION['phptravels_client_language_country'])) {
         $i18n->init();
     } else {
         // Fallback: use default language from base data
-        $default_lang = array_values(array_filter(base()->languages, fn($obj) => $obj->default == 1));
+        $default_lang = array_values(array_filter(base()->languages, fn($obj) => (is_array($obj) ? ($obj['default'] ?? 0) : ($obj->default ?? 0)) == 1));
         $_SESSION['phptravels_client_language_dir'] = !empty($default_lang)
             ? $default_lang[0]->type ?? 'ltr'
             : 'ltr';
@@ -518,16 +518,19 @@ if (!isset($_SESSION['phptravels_client_language_country'])) {
         REDIRECT(root);
     });
 
-    // SITE OFFLINE MESSAGE
-    if(base()->app->site_offline==1){
+$app = base()->app;
+$site_offline = is_array($app) ? ($app['site_offline'] ?? 0) : ($app->site_offline ?? 0);
+if($site_offline==1){
         echo base()->app->offline_message;
         echo '<style>body{display: flex; justify-content: center; align-items: center; font-family: sans-serif;}</sctyle>';
         die;
     }
 
     // REDIRECT USER TO LOGIN WHEN NO GUEST BOOKING ALLOWED
-    if (!isset($_SESSION['phptravels_client'])) {
-        if(base()->app->guest_booking==0){
+$app = base()->app;
+$guest_booking = is_array($app) ? ($app['guest_booking'] ?? 1) : ($app->guest_booking ?? 1);
+if (!isset($_SESSION['phptravels_client'])) {
+        if($guest_booking==0){
 
             $segments = array_values(array_filter(explode('/', trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/'))));
 

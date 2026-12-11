@@ -3,10 +3,12 @@
 <?php
 // CHECK AND ADD LANGUAGE CODE TO DIR
 if (isset($_SESSION['phptravels_client_language_dir'])){ $lang_dir = $_SESSION['phptravels_client_language_dir'];
-} else { foreach (app()->languages as $lang){ if($lang->default == 1){
-    $lang_dir = ($lang->type);
-    $_SESSION['defualt_lang'] = $lang->name;
+} else { foreach (app()->languages as $lang){ $lang_default = is_array($lang) ? ($lang['default'] ?? 0) : ($lang->default ?? 0);
+if($lang_default == 1){
+    $lang_dir = is_array($lang) ? ($lang['type'] ?? 'ltr') : ($lang->type ?? 'ltr');
+    $_SESSION['defualt_lang'] = is_array($lang) ? ($lang['name'] ?? '') : ($lang->name ?? '');
 } } }
+if (!isset($lang_dir)) { $lang_dir = 'ltr'; }
 
 // CHECK AVAILABLE MODULE TYPE
 $modules = app()->modules;
@@ -28,7 +30,12 @@ $module_status = array_intersect_key($modules, $temp_module);
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/gh/codeqasim/cdn@main/scripts.js"></script>
     <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/app.css">
-    <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/themes/<?= base()->app->theme_name ?>.css">
+<?php
+$app = base()->app;
+$theme_name = is_array($app) ? ($app['theme_name'] ?? 'default') : ($app->theme_name ?? 'default');
+$javascript = is_array($app) ? ($app['javascript'] ?? '') : ($app->javascript ?? '');
+?>
+    <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/themes/<?=$theme_name?>.css">
     <?php if ($lang_dir == "RTL" || ($_SESSION['phptravels_client_language_dir'] ?? '') == "RTL"): ?>
         <link rel="stylesheet" href="<?=root?>assets/css/bootstrap.rtl.min.css">
         <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/rtl.css">
@@ -41,7 +48,7 @@ $module_status = array_intersect_key($modules, $temp_module);
     <?php if (!empty($_SESSION['phptravels_client']) && strtolower($_SESSION['phptravels_client']->user_type) == "agent"): ?>
         <link rel="stylesheet" type="text/css" href="<?=root?>assets/css/agent.css">
     <?php endif; ?>
-    <?= base()->app->javascript ?>
+    <?= $javascript ?>
 
 </head>
 
