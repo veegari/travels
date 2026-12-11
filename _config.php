@@ -1,6 +1,6 @@
 <?php
 
-use Medoo\\Medoo;
+use Medoo\Medoo;
 define('DEBUG', false);
 
 // EXECUTE ONLY ON LOCALHOST
@@ -26,7 +26,7 @@ if (is_file($dotenvPath) && is_readable($dotenvPath)) {
         if ($line === '' || str_starts_with($line, '#')) {
             continue;
         }
-        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*)$/', $line, $matches)) {
+        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/', $line, $matches)) {
             continue;
         }
 
@@ -38,7 +38,7 @@ if (is_file($dotenvPath) && is_readable($dotenvPath)) {
         } elseif (strlen($rawValue) >= 2 && $rawValue[0] === "'" && substr($rawValue, -1) === "'") {
             $dotenvValues[$key] = substr($rawValue, 1, -1);
         } else {
-            $dotenvValues[$key] = preg_replace('/\\s+#.*$/', '', $rawValue);
+            $dotenvValues[$key] = preg_replace('/\s+#.*$/', '', $rawValue);
         }
     }
 }
