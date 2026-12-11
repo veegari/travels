@@ -1,104 +1,75 @@
 <?php
 
-// API CREDENTIALS CONFIDENTIAL ONLY FOR PHPTRAVELS.NET USE
+/**
+ * Environment-only fallback credentials for legacy supplier modules.
+ *
+ * Database-configured module credentials remain authoritative. This file only
+ * fills missing values from deployment secrets and intentionally contains no
+ * embedded provider credentials.
+ */
 
-// DUFFEL
-if (isset($value['name']) && $value['name'] == "duffel") {
-    if (empty($getvalue[0]['c1'])) {
-        $param['c1'] = "duffel_live_GD2JnMFg8JWvvcvNgWFBYMe6eidAbS8NhZTHg9qdIzQ";
-    //  $param['c1'] = "duffel_live_Gd2_W3z5r1e2zCaTJxodtJ5fN4QEdyEANOEmlGz1QXQ";
-    }
-}
+$moduleName = strtolower(trim((string) (
+    $value['name'] ?? ($_POST['module_name'] ?? '')
+)));
 
+$credentialMap = [
+    'duffel' => [
+        'c1' => 'DUFFEL_API_KEY',
+    ],
+    'travelport' => [
+        'c1' => 'TRAVELPORT_USERNAME',
+        'c2' => 'TRAVELPORT_PASSWORD',
+        'c3' => 'TRAVELPORT_TARGET_BRANCH',
+        'c4' => 'TRAVELPORT_TRACE_SOURCE',
+        'c5' => 'TRAVELPORT_ENDPOINT',
+        'env' => 'TRAVELPORT_ENVIRONMENT',
+    ],
+    'amadeus' => [
+        'c1' => 'AMADEUS_CLIENT_ID',
+        'c2' => 'AMADEUS_CLIENT_SECRET',
+        'c3' => 'AMADEUS_ENDPOINT',
+        'evn' => 'AMADEUS_ENVIRONMENT',
+    ],
+    'tbo' => [
+        'c1' => 'TBO_USERNAME',
+        'c2' => 'TBO_PASSWORD',
+    ],
+    'kiwi' => [
+        'c1' => 'KIWI_API_KEY',
+        'c2' => 'KIWI_AFFILIATE_ID',
+    ],
+    'agoda' => [
+        'c1' => 'AGODA_SITE_ID',
+        'c2' => 'AGODA_API_KEY',
+    ],
+    'hotelbeds' => [
+        'c1' => 'HOTELBEDS_API_KEY',
+        'c2' => 'HOTELBEDS_API_SECRET',
+    ],
+    'viator' => [
+        'c1' => 'VIATOR_API_KEY',
+    ],
+    'tiqets' => [
+        'c1' => 'TIQETS_API_KEY',
+    ],
+];
 
-// TRAVELPORT
-if (isset($value['name']) && $value['name'] == "travelport") {
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "Universal API/uAPI2521640764-f33f1063";
-    }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "7g?P_3Ax6j";
-    }
-    if(empty($getvalue[0]['c3'])){
-        $param['c3'] = "P7165793";
-    }
-    if(empty($getvalue[0]['c4'])){
-        $param['c4'] = "1G";
-    }
-    if(empty($getvalue[0]['c5'])){
-        $param['c5'] = "https://apac.universal-api.pp.travelport.com/B2BGateway/connect/uAPI/";
-    }
-    if(empty($getvalue[0]['env'])){
-        $param['env'] = "dev";
-    }
-}
+$readCredential = static function (string $name): ?string {
+    $value = getenv($name);
 
-// AMADEUS
-if (isset($value['name']) && $value['name'] == "amadeus") {
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "client_credentials";
+    if ($value === false || $value === '') {
+        $value = $_ENV[$name] ?? $_SERVER[$name] ?? null;
     }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "7hJlQAGIb9i2BJrKIX9Hit77IQ7LmFwh";
-    }
-    if(empty($getvalue[0]['c3'])){
-        $param['c3'] = "8OVyABxzMaJ0Bcs3";
-    }
-    if(empty($getvalue[0]['evn'])){
-        $param['evn'] = "pro";
-    }
-}
 
-// TBO
-if (isset($value['name']) && $value['name'] == "tbo") {
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "Onttest";
-    }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "Ot@131020";
-    }
-}
+    return is_string($value) && $value !== '' ? $value : null;
+};
 
-// KIWI
-if (isset($value['name']) && $value['name'] == "kiwi") {
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "booknowphptravelsv2";
-    }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "QF06OfG8GUNdKB3vmU2T0tRGJTVwra_n";
-    }
-}
+foreach ($credentialMap[$moduleName] ?? [] as $parameter => $environmentName) {
+    if (empty($getvalue[0][$parameter])) {
+        $credential = $readCredential($environmentName);
 
-// AGODA
-if(!empty($_POST['module_name']) && $_POST['module_name'] == "agoda" or !empty($supplier_name) && $supplier_name == "agoda"){
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "1923592";
-    }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "4a3d9548-eb5e-4235-9f52-16c4baea765c";
-    }
-}
-
-// HOTELBEDS
-if(!empty($_POST['module_name']) && $_POST['module_name'] == "hotelbeds" or !empty($supplier_name) && $supplier_name == "hotelbeds"){
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "531c46fc346c6729b9e9094f65abef70";
-    }
-    if(empty($getvalue[0]['c2'])){
-        $param['c2'] = "1e83c000f3";
-    }
-}
-
-// VIATOR
-if(!empty($_POST['module_name']) && $_POST['module_name'] == "viator" or !empty($supplier_name) && $supplier_name == "viator"){
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "cd7229f3-194e-4e5b-80d4-b2804f05f7f6";
-    }
-}
-
-// TIQET
-if(!empty($_POST['module_name']) && $_POST['module_name'] == "tiqets" or !empty($supplier_name) && $supplier_name == "tiqets"){
-    if(empty($getvalue[0]['c1'])){
-        $param['c1'] = "fZdFl0JKlfgz5j5vNXaMxAHlLJ2ZzJVA";
+        if ($credential !== null) {
+            $param[$parameter] = $credential;
+        }
     }
 }
