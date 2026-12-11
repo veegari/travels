@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('guest')->group(function (): void {
-    Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('customer.login');
+    Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
     Route::post('/login', [CustomerAccountController::class, 'login'])
         ->middleware('throttle:5,1')
         ->name('customer.login.submit');
