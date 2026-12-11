@@ -31,6 +31,12 @@ class CustomerAccountTest extends TestCase
             $table->dateTime('created_at')->nullable();
         });
 
+        Schema::create('password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
         Schema::create('currencies', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
@@ -168,6 +174,54 @@ class CustomerAccountTest extends TestCase
         ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+
+    public function test_active_customer_can_request_a_password_reset_notification(): void
+    {
+        Notification::fake();
+
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456127',
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'email' => 'reset@example.test',
+            'password' => md5('old-password'),
+            'status' => '1',
+            'currency_id' => 'USD',
+            'user_type' => 'Customer',
+        ]);
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_customer_can_reset_password_with_a_valid_single_use_token(): void
+    {
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456128',
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'email' => 'change-password@example.test',
+            'password' => md5('old-password'),
+            'status' => '1',
+            'currency_id' => 'USD',
+            'user_type' => 'Customer',
+        ]);
+
+        $token = Password::createToken($user);
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-strong-password',
+            'password_confirmation' => 'new-strong-password',
+        ])->assertRedirect(route('login'))->assertSessionHas('status');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('new-strong-password', $user->fresh()->password));
     }
 
     public function test_dashboard_requires_authentication(): void
