@@ -50,7 +50,9 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
             return redirect()->route('customer.dashboard');
         }
 
-        return view('customer.auth.signup');
+        $countries = DB::table('countries')->where('country_status', '1')->orderBy('nicename')->get(['id', 'nicename', 'phonecode']);
+
+        return view('customer.auth.signup', compact('countries'));
     }
 
     public function signup(Request $request): RedirectResponse
