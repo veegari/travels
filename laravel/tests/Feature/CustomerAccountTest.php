@@ -162,16 +162,16 @@ class CustomerAccountTest extends TestCase
             'user_type' => 'Customer',
         ]);
 
-        $this->from(route('customer.login'))->post(route('customer.login.submit'), [
+        $this->from(route('login'))->post(route('customer.login.submit'), [
             'email' => 'pending-login@example.test',
             'password' => 'password123',
-        ])->assertRedirect(route('customer.login'))->assertSessionHasErrors('email');
+        ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
 
         $this->assertGuest();
     }
 
     public function test_dashboard_requires_authentication(): void
     {
-        $this->get(route('customer.dashboard'))->assertRedirect(route('customer.login'));
+        $this->get(route('customer.dashboard'))->assertRedirect(route('login'));
     }
 }
