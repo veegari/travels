@@ -27,6 +27,11 @@ class LegacyUser extends Authenticatable
         'currency_id',
         'user_type',
         'created_at',
+        'country_code',
+        'state',
+        'city',
+        'address1',
+        'address2',
     ];
 
     protected $hidden = [
