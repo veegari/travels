@@ -1,9 +1,9 @@
 <?php
 
-    ini_set('display_errors', 1);
-    ini_set('display_startup_errors', 1);
-    ini_set('log_errors', 1);
-    ini_set('error_log', 'error.logs');
+    // Keep PHP diagnostics out of public responses in production.
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    ini_set('log_errors', '1');
     error_reporting(E_ALL);
 
     use AppRouter\Router;
@@ -84,16 +84,27 @@ $db_conn = null;
 
 // Convert associative arrays to objects recursively for PHP 8.4 compatibility
 function array_to_object($data) {
+    // Medoo returns rows as arrays, while the application expects objects.
+    // The base cache itself is an object, so recurse through objects as well.
+    if (is_object($data)) {
+        foreach ($data as $key => $value) {
+            $data->{$key} = array_to_object($value);
+        }
+        return $data;
+    }
+
     if (is_array($data)) {
         if (array_is_list($data)) {
             return array_map('array_to_object', $data);
         }
+
         $obj = new stdClass();
         foreach ($data as $key => $value) {
             $obj->{$key} = array_to_object($value);
         }
         return $obj;
     }
+
     return $data;
 }
 
