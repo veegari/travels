@@ -34,6 +34,15 @@ class CustomerAccountTest extends TestCase
             $table->dateTime('created_at')->nullable();
         });
 
+        Schema::create('countries', function (Blueprint $table): void {
+            $table->id();
+            $table->string('iso')->nullable();
+            $table->string('nicename');
+            $table->string('phonecode')->nullable();
+            $table->string('country_status')->default('1');
+        });
+        DB::table('countries')->insert(['id' => 1, 'iso' => 'TZ', 'nicename' => 'Tanzania', 'phonecode' => '255', 'country_status' => '1']);
+
         Schema::create('password_reset_tokens', function (Blueprint $table): void {
             $table->string('email')->primary();
             $table->string('token');
@@ -225,6 +234,42 @@ class CustomerAccountTest extends TestCase
         ])->assertRedirect(route('login'))->assertSessionHas('status');
 
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('new-strong-password', $user->fresh()->password));
+    }
+
+
+    public function test_customer_can_update_profile_without_changing_email_or_password(): void
+    {
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456129',
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'email' => 'profile@example.test',
+            'phone_country_code' => '1',
+            'phone' => '712345678',
+            'password' => md5('password123'),
+            'status' => '1',
+            'currency_id' => 'USD',
+            'user_type' => 'Customer',
+        ]);
+
+        $this->actingAs($user)->put(route('customer.profile.update'), [
+            'first_name' => 'Asha',
+            'last_name' => 'Mushi',
+            'phone_country_code' => '1',
+            'phone' => '+255 754 123 456',
+            'country_code' => '1',
+            'state' => 'Arusha',
+            'city' => 'Arusha',
+            'address1' => 'Njiro',
+            'address2' => '',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'email' => 'profile@example.test',
+            'phone' => '255754123456',
+            'city' => 'Arusha',
+        ]);
     }
 
     public function test_dashboard_requires_authentication(): void
