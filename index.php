@@ -77,15 +77,20 @@
     echo '<script>sessionStorage.setItem("alert_msg", "' . $msg . '")</script>';
     }
 
-        $api_key = "api_key001";
-        function base() {
-            global $api_key;
-            $params['api_key'] = $api_key;
+$api_key = "api_key001";
+$base_cache = null;
+function base() {
+    global $api_key, $base_cache;
+    if ($base_cache !== null) {
+        return $base_cache;
+    }
+    $params['api_key'] = $api_key;
 
             // Check if there is a cached response and it's still valid
-            if (isset($_SESSION['cached_response']) && time() < $_SESSION['cache_expire']) {
-                return $_SESSION['cached_response'];
-            } else {
+                if (isset($_SESSION['cached_response']) && time() < $_SESSION['cache_expire']) {
+                    $base_cache = $_SESSION['cached_response'];
+                    return $base_cache;
+                } else {
                 // Gather additional parameters if available
                 if (!empty($_SESSION['phptravels_client_currency'])) {
                     $params['currency'] = $_SESSION['phptravels_client_currency'];
@@ -118,8 +123,8 @@ CURLOPT_SSL_VERIFYHOST => false,
                     // Cache the response and set an expiration time
                     $_SESSION['cached_response'] = json_decode($response)->data;
                     $_SESSION['cache_expire'] = time() + 0.1; // Cache expires in 5 seconds
-
-                    return $_SESSION['cached_response'];
+                    $base_cache = $_SESSION['cached_response'];
+                    return $base_cache;
                 } else {
                     include "App/Controllers/DemoController.php";
                     echo "<style>body{font-weight:bold;gap:5px;background: #eee; display: flex; justify-content: center; align-items: center; font-family: system-ui; color: #0f1736;font-size:14px}</style>";
