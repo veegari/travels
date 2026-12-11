@@ -77,3 +77,11 @@ Audit baseline: `laravel-cloud-deployment-fixes`, commit `51e3e3f03dacc7df42ff97
 - Booking update supplier success, supplier failure, timeout, retry, duplicate request, and cancellation paths.
 - Hotel managed inventory concurrency and StayingAPI availability contract tests.
 - Existing account IDs, booking references, transactions, and serialized booking payloads remain readable after cutover.
+
+
+## Follow-up credential audit
+
+- The legacy supplier fallback file `api/routes/creds.php` also contained embedded fallback values for multiple travel suppliers. On `laravel-migration`, it now reads provider values from environment variables only when the database-configured module values are empty.
+- The required supplier environment variable names are listed in the root and Laravel `.env.example` files. Replacement secrets must be supplied through Laravel Cloud Secrets / Environment Variables before enabling those fallbacks.
+- This cleanup does not remove the old values from Git history or other branches. Rotate any provider credentials that were active or exposed.
+- A separate 4.3 MB SQL backup named `patikana_backup.sql` is tracked in the repository. Its contents have not been inspected in this audit because it may contain personal data, account records, or integration secrets. Treat it as sensitive, do not use it as a CI fixture, and move it to controlled backup storage after confirming its purpose and retention requirements.
