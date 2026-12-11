@@ -132,8 +132,11 @@ The next audit pass must establish:
 
 - [x] Created isolated `laravel-migration` branch from `laravel-cloud-deployment-fixes`.
 - [x] Identified the legacy router, Medoo persistence, customer controllers/views, separate admin app, and separate API app.
-- [ ] Complete route, schema, integration, and storage inventory.
-- [ ] Establish Laravel application foundation.
+- [x] Initial route and schema audit: 67 customer routes, 60 API routes, 61 install-schema tables, and a separate admin subsystem.
+- [x] Create isolated Laravel 13 foundation under `laravel/` so the legacy root application remains intact.
+- [x] Add `/up` and `/api/health` smoke-test coverage and GitHub Actions CI.
+- [ ] Complete admin permission, booking lifecycle, integration, and storage inventory.
+- [ ] Verify current CI after the latest config hardening changes.
 - [ ] Begin feature-by-feature migration and testing.
 
 No production deployment, database mutation, or pull request merge is part of this initial phase.
