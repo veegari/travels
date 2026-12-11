@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\LegacyUser;
 
 return [
 
@@ -64,7 +64,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'legacy-eloquent',
-            'model' => env('AUTH_MODEL', \\App\\Models\\LegacyUser::class),
+            'model' => env('AUTH_MODEL', LegacyUser::class),
         ],
 
         // 'users' => [
