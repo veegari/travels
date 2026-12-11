@@ -11,7 +11,7 @@
     use Medoo\Medoo;
 
     // GET SERVER ROOT PATH
-    $root='https://umepata.laravel.cloud';
+    $root='https://'.$_SERVER['HTTP_HOST'];
     $root.= str_replace(basename($_SERVER['SCRIPT_NAME']), '', $_SERVER['SCRIPT_NAME']);
     define('root', $root);
 
