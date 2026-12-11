@@ -45,3 +45,18 @@ php artisan legacy:schema-audit --json
 ```
 
 The command reads only MySQL `INFORMATION_SCHEMA` metadata (table names, column definitions, and foreign-key metadata). It does not read application rows, change schema, create migrations, or modify data. Use the output to compare the actual database with the historical install schema, especially the unresolved `users_roles.user_id` discrepancy. Do not run migrations as part of this check.
+
+
+## Customer account system
+
+The customer account foundation now includes:
+
+- Legacy-compatible customer registration and the existing /signup, /signup_success, and /account/activation/{user_id}/{email_code} URLs.
+- Customer login/logout and the existing /login and /dashboard URLs.
+- Existing MD5 password verification with automatic hash upgrade after successful login; newly registered and password-reset accounts use Laravel password hashing.
+- Secure, throttled password reset links using Laravel's password broker and an additive password_reset_tokens table migration.
+- Protected customer profile, bookings, and wallet pages at /profile, /bookings, and /wallet.
+
+Before testing email delivery, configure MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, and MAIL_FROM_ADDRESS in the Laravel Cloud environment. Optional Google reCAPTCHA v2 settings are RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY; server-side verification is enabled only when both are configured.
+
+The password reset migration is not deployed or executed. The new customer account routes must be tested against a staging copy of the legacy database before production cutover.
