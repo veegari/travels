@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class TravelDetailController extends \Illuminate\Routing\Controller
+{
+    public function show(string $module, int $id): View
+    {
+        abort_unless(in_array($module, ['hotels', 'tours', 'cars'], true), 404);
+
+        $item = match ($module) {
+            'hotels' => $this->hotel($id),
+            'tours' => $this->tour($id),
+            'cars' => $this->car($id),
+        };
+
+        abort_unless($item, 404);
+
+        return view('travel.detail', [
+            'module' => $module,
+            'item' => $item,
+            'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
+        ]);
+    }
+
+    private function hotel(int $id): ?object
+    {
+        $hotel = DB::table('hotels')
+            ->leftJoin('locations', 'locations.city', '=', 'hotels.location')
+            ->where('hotels.id', $id)->where('hotels.status', '1')
+            ->select('hotels.*', 'locations.city as city_name', 'locations.country as country_name')
+            ->first();
+
+        if (! $hotel) return null;
+
+        $marker = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
+        $hotel->managed_rooms = DB::table('hotels_rooms')
+            ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
+            ->where('hotels_rooms.hotel_id', $id)->where('hotels_rooms.status', '1')
+            ->where('hotels_rooms.room_desc', $marker)
+            ->where('hotels_settings.setting_type', 'rooms_type')
+            ->select('hotels_rooms.id', 'hotels_rooms.room_quantity', 'hotels_settings.name as room_name')
+            ->get();
+
+        return $hotel;
+    }
+
+    private function tour(int $id): ?object
+    {
+        $tour = DB::table('tours')->where('id', $id)->where('status', '1')->where('tour_status', 'Yes')->first();
+        if (! $tour) return null;
+
+        $tour->type_name = $tour->tour_type ? DB::table('tours_types')->where('id', $tour->tour_type)->value('name') : null;
+        $tour->images = DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->pluck('img');
+        $tour->inclusions = DB::table('tours_inclusions_rel')
+            ->join('tours_inclusions', 'tours_inclusions.exclusions_id', '=', 'tours_inclusions_rel.inclusions_id')
+            ->where('tours_inclusions_rel.tour_id', $id)->pluck('tours_inclusions.name');
+        $tour->exclusions = DB::table('tours_exclusions_rel')
+            ->join('tours_exclusions', 'tours_exclusions.exclusions_id', '=', 'tours_exclusions_rel.exclusions_id')
+            ->where('tours_exclusions_rel.tour_id', $id)->pluck('tours_exclusions.name');
+        $tour->itinerary = DB::table('tours_itinerary')->where('tour_id', $id)->orderBy('itinerary')->pluck('itinerary');
+
+        return $tour;
+    }
+
+    private function car(int $id): ?object
+    {
+        return DB::table('cars')->where('id', $id)->where('status', '1')->where('car_status', 'Yes')->first();
+    }
+}
