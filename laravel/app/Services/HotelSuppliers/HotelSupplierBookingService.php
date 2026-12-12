@@ -15,7 +15,7 @@ use Throwable;
  *
  * Call confirmPayment() only after the payment gateway has independently
  * verified the payment. Supplier requests use the stable booking reference as
- * their idempotency key. Ambiguous provider outcomes are never auto-retried.
+ * their idempotency/correlation key. Ambiguous provider outcomes are never auto-retried.
  */
 class HotelSupplierBookingService
 {
