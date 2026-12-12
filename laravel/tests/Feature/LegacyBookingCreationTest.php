@@ -144,7 +144,7 @@ class LegacyBookingCreationTest extends TestCase
             $quote = app(BookingQuoteService::class)->issue($module, 'customer-42', ['record' => $record]);
             $booking = $creator->create($module, $quote, $customer, [
                 'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
-                'address' => 'Arusha', 'phone_country_code' => 255, 'phone' => '700000000', 'country' => 'TZ',
+                'address' => 'Arusha', 'phone_country_code' => 1, 'phone' => '700000000', 'country' => 'TZ',
             ], [['first_name' => 'Asha', 'last_name' => 'Mushi']]);
 
             $this->assertSame('customer-42', (string) $booking->user_id);
