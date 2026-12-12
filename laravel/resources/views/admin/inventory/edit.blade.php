@@ -8,7 +8,19 @@
         <h2 class="h5 fw-bold mb-3">Catalogue details</h2>
         <div class="row g-3">
             <div class="col-md-8"><label class="form-label">Name</label><input class="form-control" name="name" maxlength="250" value="{{ old('name', $item->name) }}" required></div>
-            @if($module === 'hotels')
+            @if($module === 'tours')
+        <section class="card-panel p-3 p-lg-4 mt-4">
+            <h2 class="h5 fw-bold">Tour itinerary</h2><p class="small muted">Existing itinerary entries are preserved. Add new entries below; they will appear in the customer-facing tour details.</p>
+            <ol class="mb-4">@forelse(DB::table('tours_itinerary')->where('tour_id',$item->id)->orderBy('id')->pluck('itinerary') as $entry)<li class="mb-2">{{ strip_tags($entry) }}</li>@empty<li class="muted">No itinerary entries yet.</li>@endforelse</ol>
+            <form method="POST" action="{{ route('admin.inventory.tours.itinerary.store',$item->id) }}">
+                @csrf
+                <label class="form-label">Add itinerary entry</label><textarea class="form-control mb-3" rows="3" name="itinerary" maxlength="10000" required></textarea>
+                <div class="text-end"><button class="btn btn-primary">Add itinerary entry</button></div>
+            </form>
+        </section>
+    @endif
+
+    @if($module === 'hotels')
                 <div class="col-md-4"><label class="form-label">Stars</label><select class="form-select" name="stars"><option value="">Not set</option>@for($n=1;$n<=7;$n++)<option value="{{ $n }}" @selected((string)$item->stars===(string)$n)>{{ $n }} stars</option>@endfor</select></div>
                 <div class="col-md-6"><label class="form-label">City / destination</label><input class="form-control" name="location" value="{{ old('location',$item->location) }}"></div>
                 <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ old('address',$item->address) }}"></div>
@@ -42,6 +54,17 @@
                 <div class="col-md-4"><label class="form-label">Address</label><input class="form-control" name="car_address" value="{{ $item->car_address }}"></div>
                 <div class="col-md-4"><label class="form-label">City</label><input class="form-control" name="car_city" value="{{ $item->car_city }}"></div>
                 <div class="col-md-4"><label class="form-label">Country</label><input class="form-control" name="car_country" value="{{ $item->car_country }}"></div>
+            @endif
+            @if($module === 'hotels')
+                <div class="col-12"><label class="form-label">Property description</label><textarea class="form-control" rows="4" name="desc">{{ old('desc',$item->desc) }}</textarea></div>
+                <div class="col-12"><label class="form-label">Property policy</label><textarea class="form-control" rows="3" name="policy">{{ old('policy',$item->policy) }}</textarea></div>
+                <div class="col-12"><label class="form-label">Cancellation policy</label><textarea class="form-control" rows="3" name="cancellation">{{ old('cancellation',$item->cancellation) }}</textarea></div>
+            @elseif($module === 'tours')
+                <div class="col-12"><label class="form-label">Tour description</label><textarea class="form-control" rows="5" name="desc">{{ old('desc',$item->desc) }}</textarea></div>
+                <div class="col-12"><label class="form-label">Tour policy</label><textarea class="form-control" rows="3" name="policy">{{ old('policy',$item->policy) }}</textarea></div>
+            @else
+                <div class="col-12"><label class="form-label">Vehicle description</label><textarea class="form-control" rows="4" name="desc">{{ old('desc',$item->desc) }}</textarea></div>
+                <div class="col-12"><label class="form-label">Vehicle policy</label><textarea class="form-control" rows="3" name="policy">{{ old('policy',$item->policy) }}</textarea></div>
             @endif
             <div class="col-md-4"><label class="form-label">Catalogue status</label><select class="form-select" name="status" required><option value="1" @selected((string)$item->status==='1')>Published</option><option value="0" @selected((string)$item->status==='0')>Hidden</option></select></div>
             <div class="col-md-4"><label class="form-label">Featured</label><select class="form-select" name="featured" required><option value="0" @selected((string)$item->featured==='0')>No</option><option value="1" @selected((string)$item->featured==='1')>Yes</option></select></div>
