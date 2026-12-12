@@ -77,6 +77,18 @@ class CancellationRefundManagementTest extends TestCase
         ]);
     }
 
+    public function test_customer_cannot_request_cancellation_for_another_users_booking(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'different-customer', 'Travel plans have changed.');
+    }
+
+    public function test_refund_is_rejected_until_cancellation_is_confirmed(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
+    }
+
     public function test_managed_hotel_inventory_is_not_sent_through_new_cancellation_flow(): void
     {
         $this->insertBooking('hotels_bookings', 'HT-MANAGED-CXL', 'customer-1', [
@@ -126,6 +138,20 @@ class CancellationRefundManagementTest extends TestCase
         $again = app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
 
         $this->assertSame('succeeded', $again['refund_status']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_pending_refund_is_not_submitted_again_while_gateway_confirmation_is_outstanding(): void
+    {
+        app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
+        app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
+        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response(['id' => 're_pending_100', 'status' => 'pending'], 200)]);
+
+        app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
+        $again = app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
+
+        $this->assertSame('processing', $again['refund_status']);
+        $this->assertSame('paid', $again['payment_status']);
         Http::assertSentCount(1);
     }
 
