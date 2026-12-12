@@ -1,21 +1,17 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Choose a new password</title></head>
-<body>
-    <main>
-        <h1>Choose a new password</h1>
-        @if ($errors->any())<div role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@extends('layouts.customer')
+@section('title', 'Choose a new password')
+@section('content')
+<div class="container pt-auth-wrap">
+    <section class="pt-card pt-auth-card">
+        <div class="text-center mb-4"><div class="pt-eyebrow mb-2">Account security</div><h1 class="pt-title mb-2">Choose a new password</h1><p class="pt-muted mb-0">Choose a strong password you haven’t used here before.</p></div>
         <form method="POST" action="{{ route('password.update') }}">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email" value="{{ $email }}" required autocomplete="email">
-            <label for="password">New password</label>
-            <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
-            <label for="password_confirmation">Confirm new password</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password">
-            <button type="submit">Update password</button>
+            <div class="mb-3"><label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" value="{{ old('email', $email) }}" required autocomplete="email"></div>
+            <div class="mb-3"><label class="form-label" for="password">New password</label><input class="form-control" id="password" name="password" type="password" required minlength="8" autocomplete="new-password"></div>
+            <div class="mb-4"><label class="form-label" for="password_confirmation">Confirm new password</label><input class="form-control" id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password"></div>
+            <button class="btn btn-primary w-100" type="submit">Update password</button>
         </form>
-    </main>
-</body>
-</html>
+    </section>
+</div>
+@endsection
