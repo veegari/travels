@@ -27,6 +27,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
     Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
     Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+    Route::post('/bookings/{module}', [CustomerBookingController::class, 'store'])
+        ->where(['module' => 'flights|hotels|tours|cars'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.store');
     Route::get('/bookings/{module}/{reference}', [CustomerBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->name('customer.bookings.show');
