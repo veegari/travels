@@ -8,6 +8,7 @@ use App\Models\HotelBooking;
 use App\Models\LegacyBooking;
 use App\Models\LegacyUser;
 use App\Models\TourBooking;
+use App\Services\HotelSuppliers\HotelSupplierQuoteService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
