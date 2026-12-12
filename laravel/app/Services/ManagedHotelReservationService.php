@@ -265,6 +265,13 @@ class ManagedHotelReservationService
 
     private function availableRooms(array $request, int $capacity, bool $lock): int
     {
+        $blockedQuery = DB::table('hotel_room_blocked_dates')
+            ->where('room_id', $request['room_id'])
+            ->where('blocked_date', '>=', $request['checkin'])
+            ->where('blocked_date', '<', $request['checkout']);
+        if ($lock) $blockedQuery->lockForUpdate();
+        if ($blockedQuery->exists()) return 0;
+
         $query = DB::table('hotels_bookings')
             ->where('hotel_id', $request['hotel_id'])
             ->where('supplier', 'hotels')
