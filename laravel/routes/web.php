@@ -1,50 +1,39 @@
 <?php
 
-use App\Http\Controllers\CustomerAccountController;
-use Illuminate\Support\Facades\Route;
+use App\\Http\\Controllers\\CustomerAccountController;
+use App\\Http\\Controllers\\CustomerBookingController;
+use Illuminate\\Support\\Facades\\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
-    Route::post('/login', [CustomerAccountController::class, 'login'])
-        ->middleware('throttle:5,1')
-        ->name('customer.login.submit');
-
+    Route::post('/login', [CustomerAccountController::class, 'login'])->middleware('throttle:5,1')->name('customer.login.submit');
     Route::get('/forgot-password', [CustomerAccountController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [CustomerAccountController::class, 'sendResetLink'])
-        ->middleware('throttle:3,1')
-        ->name('password.email');
+    Route::post('/forgot-password', [CustomerAccountController::class, 'sendResetLink'])->middleware('throttle:3,1')->name('password.email');
     Route::get('/reset-password/{token}', [CustomerAccountController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reset-password', [CustomerAccountController::class, 'resetPassword'])
-        ->middleware('throttle:5,1')
-        ->name('password.update');
-
+    Route::post('/reset-password', [CustomerAccountController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
     Route::get('/signup', [CustomerAccountController::class, 'showSignup'])->name('customer.signup');
-    Route::post('/signup', [CustomerAccountController::class, 'signup'])
-        ->middleware('throttle:3,1')
-        ->name('customer.signup.submit');
-
-    Route::post('/resend-activation', [CustomerAccountController::class, 'resendActivation'])
-        ->middleware('throttle:3,1')
-        ->name('customer.activation.resend');
-
-    Route::get('/signup_success', [CustomerAccountController::class, 'signupSuccess'])
-        ->name('customer.signup.success');
+    Route::post('/signup', [CustomerAccountController::class, 'signup'])->middleware('throttle:3,1')->name('customer.signup.submit');
+    Route::post('/resend-activation', [CustomerAccountController::class, 'resendActivation'])->middleware('throttle:3,1')->name('customer.activation.resend');
+    Route::get('/signup_success', [CustomerAccountController::class, 'signupSuccess'])->name('customer.signup.success');
 });
 
 Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountController::class, 'activate'])
-    ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])
-    ->middleware('throttle:10,1')
-    ->name('customer.activation');
+    ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])->middleware('throttle:10,1')->name('customer.activation');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
     Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
     Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
     Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+    Route::get('/bookings/{module}/{reference}', [CustomerBookingController::class, 'show'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('customer.bookings.show');
+    Route::get('/bookings/{module}/{reference}/invoice', [CustomerBookingController::class, 'invoice'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('customer.bookings.invoice');
     Route::get('/wallet', [CustomerAccountController::class, 'wallet'])->name('customer.wallet');
     Route::post('/logout', [CustomerAccountController::class, 'logout'])->name('customer.logout');
-    // Retain the legacy logout URL during the transition.
     Route::get('/logout', [CustomerAccountController::class, 'logout']);
 });
