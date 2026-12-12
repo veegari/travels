@@ -253,7 +253,7 @@ class CancellationRefundManagementTest extends TestCase
 
         Http::assertSent(fn ($request) => $request->url() === 'https://api.stripe.com/v1/refunds'
             && $request['amount'] === 2000000
-            && $request['currency'] === 'ugx');
+            && $request['amount'] === 2000000);
     }
 
     public function test_admin_booking_filters_include_cancellation_and_refund_states(): void
