@@ -51,6 +51,14 @@
                     <div class="col-sm-6"><div class="pt-muted small">Supplier</div><div class="fw-semibold">{{ $booking->supplier ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="pt-muted small">Travel / stay start</div><div class="fw-semibold">{{ $booking->checkin ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="pt-muted small">Travel / stay end</div><div class="fw-semibold">{{ $booking->checkout ?: '—' }}</div></div>
+                    @if ($module === 'cars')
+                        <div class="col-sm-6"><div class="pt-muted small">Car pickup date</div><div class="fw-semibold">{{ $bookingData['pickup_date'] ?? $bookingData['date'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Car return date</div><div class="fw-semibold">{{ $bookingData['return_date'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Rental duration</div><div class="fw-semibold">{{ $bookingData['rental_days'] ?? '—' }} day(s)</div></div>
+                    @elseif ($module === 'hotels' && ($bookingData['managed_inventory'] ?? false))
+                        <div class="col-sm-6"><div class="pt-muted small">Room category</div><div class="fw-semibold">{{ $bookingData['room_type'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Rooms reserved</div><div class="fw-semibold">{{ $bookingData['rooms'] ?? '—' }}</div></div>
+                    @endif
                     @if ($module === 'hotels' && $booking->hotel_name)
                         <div class="col-12"><div class="pt-muted small">Hotel</div><div class="fw-semibold">{{ $booking->hotel_name }}</div></div>
                     @elseif ($module === 'tours' && $booking->tours_name)
