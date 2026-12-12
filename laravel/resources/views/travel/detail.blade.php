@@ -175,7 +175,10 @@ document.querySelectorAll('.detail-quote-form').forEach((form) => {
             }
             const summary = data.summary || {};
             output.textContent = 'Verified quote: ' + (summary.currency || '') + ' ' + Number(summary.price_markup || 0).toFixed(2) + '. This quote is time-limited; continue to booking while it is valid.';
-            output.dataset.quoteToken = data.quote || '';\n            const bookingForm = form.parentElement.querySelector('.detail-booking-form');\n            bookingForm.querySelector('[name="quote"]').value = data.quote || '';\n            bookingForm.hidden = false;
+            output.dataset.quoteToken = data.quote || '';
+            const bookingForm = form.parentElement.querySelector('.detail-booking-form');
+            bookingForm.querySelector('[name="quote"]').value = data.quote || '';
+            bookingForm.hidden = false;
             output.dataset.quoteSummary = JSON.stringify(summary);
         } catch (error) {
             output.textContent = error.message || 'Unable to calculate this quote. Please try again.';
