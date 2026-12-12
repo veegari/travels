@@ -161,11 +161,30 @@ class LegacyBookingCreationService
 
         $this->assertQuoteRecord($module, $attributes);
 
-        return DB::transaction(function () use ($module, $attributes): LegacyBooking {
+        $booking = DB::transaction(function () use ($module, $attributes): LegacyBooking {
             $model = self::MODELS[$module];
 
             return $model::query()->forceCreate($attributes);
         });
+
+        $this->auditTrail()->record(
+            $module,
+            (string) $booking->booking_ref_no,
+            'booking.created',
+            'Customer booking created from a validated quote.',
+            null,
+            'pending',
+            ['supplier' => $booking->supplier, 'amount' => $booking->price_markup, 'currency' => $booking->currency_markup],
+            'customer',
+            (string) $customer->user_id,
+        );
+
+        return $booking;
+    }
+
+    private function auditTrail(): BookingAuditTrail
+    {
+        return app(BookingAuditTrail::class);
     }
 
     private function assertQuoteRecord(string $module, array $attributes): void
