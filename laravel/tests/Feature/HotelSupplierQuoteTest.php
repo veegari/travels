@@ -145,8 +145,8 @@ class FakeHotelSupplier implements HotelSupplier
         return self::$response;
     }
 
-    public function book(array $bookingData): array
+    public function book(array $bookingData, string $idempotencyKey): array
     {
-        return ['accepted' => true, 'reference' => 'provider-reference'];
+        return ['status' => 'confirmed', 'pnr' => 'provider-reference', 'raw_response' => ['accepted' => true, 'key' => $idempotencyKey]];
     }
 }
