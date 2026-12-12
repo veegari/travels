@@ -5,12 +5,12 @@ namespace App\\Contracts;
 /**
  * Internal contract implemented by each external hotel-provider adapter.
  *
- * Provider-specific HTTP requests, authentication and payload mapping belong
- * in the adapter, not in booking controllers or managed-inventory services.
+ * details() returns normalized hotel, room and option data as documented in
+ * HotelSuppliers/README.md. Preserve native provider booking payloads.
  */
 interface HotelSupplier
 {
-    /** Retrieve provider hotel/room details for the supplied criteria. */
+    /** Retrieve current hotel details, room rates and bookable options. */
     public function details(array $criteria): array;
 
     /** Submit the provider's original booking payload and return its response. */
