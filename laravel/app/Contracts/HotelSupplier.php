@@ -13,6 +13,10 @@ interface HotelSupplier
     /** Retrieve current hotel details, room rates and bookable options. */
     public function details(array $criteria): array;
 
-    /** Submit the provider's original booking payload and return its response. */
-    public function book(array $bookingData): array;
+    /**
+     * Submit the native provider payload using a stable platform booking reference
+     * as the provider idempotency key. Return status: confirmed, pending or failed,
+     * plus optional pnr, raw_response and error fields.
+     */
+    public function book(array $bookingData, string $idempotencyKey): array;
 }
