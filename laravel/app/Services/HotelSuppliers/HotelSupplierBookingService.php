@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\HotelSuppliers;
+namespace App\Services\HotelSuppliers;
 
-use App\\Models\\HotelBooking;
-use App\\Models\\LegacyTransaction;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use App\Models\HotelBooking;
+use App\Models\LegacyTransaction;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
