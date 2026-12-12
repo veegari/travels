@@ -114,6 +114,9 @@ class CancellationRefundManagementTest extends TestCase
             'https://api.stripe.com/v1/refunds' => Http::response([
                 'id' => 're_cancel_100',
                 'status' => 'succeeded',
+                'amount' => 20000,
+                'currency' => 'usd',
+                'payment_intent' => 'pi_FL-CANCEL-100',
             ], 200),
         ]);
 
@@ -241,6 +244,9 @@ class CancellationRefundManagementTest extends TestCase
         Http::fake(['https://api.stripe.com/v1/refunds' => Http::response([
             'id' => 're_ugx_100',
             'status' => 'succeeded',
+            'amount' => 2000000,
+            'currency' => 'ugx',
+            'payment_intent' => 'pi_FL-CANCEL-100',
         ], 200)]);
 
         app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
