@@ -118,3 +118,28 @@
 .results-primary span{color:#f5bd22;font-size:16px}
 @media(max-width:850px){.result-card{grid-template-columns:180px minmax(0,1fr)}.result-price{grid-column:2;border-left:0;border-top:1px solid #edf0f3;padding:13px 0 3px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.result-availability{margin-top:4px;justify-self:start}}
 @media(max-width:700px){.hotel-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.result-card{grid-template-columns:1fr;gap:14px;padding:12px}.result-image{height:190px}.result-price{grid-column:1;display:flex;align-items:flex-start;border-top:1px solid #edf0f3;padding:14px 0 3px}.results-heading{align-items:flex-start}.results-empty{padding:28px 18px}.results-hero{padding:30px 0}.results-content{padding-top:25px}}
+
+
+/* Travel detail pages */
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:28px;align-items:start}
+.detail-main,.detail-sidebar{background:#fff;border:1px solid #e7eaf0;border-radius:13px;overflow:hidden;box-shadow:0 7px 20px #0b244308}
+.detail-cover{height:330px;background:#edf0f3;overflow:hidden}
+.detail-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.detail-copy{padding:25px}
+.detail-copy h2,.detail-sidebar h2{font:800 22px var(--font-display);color:#0b2443;margin:0 0 14px}
+.detail-copy h3{font:800 15px var(--font-display);color:#0b2443;margin:24px 0 9px}
+.detail-description,.detail-copy li{font-size:12px;line-height:1.8;color:#657487}
+.detail-copy ul,.detail-copy ol{padding-left:20px}
+.detail-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.detail-facts span{background:#f3f5f7;color:#607083;border-radius:5px;padding:8px 10px;font-size:10px;font-weight:700}
+.detail-sidebar{padding:24px;position:sticky;top:24px}
+.detail-sidebar>p{font-size:12px;line-height:1.7;color:#788597;margin:0 0 15px}
+.detail-quote-form{display:grid;gap:12px}
+.detail-quote-form label{display:grid;gap:6px;color:#526174;font-size:10px;font-weight:800}
+.detail-quote-form input,.detail-quote-form select{width:100%;min-height:42px;border:1px solid #dfe4ea;border-radius:6px;padding:9px 11px;background:#fff;color:#25364b;font:inherit;font-size:12px}
+.detail-quote-form .results-primary{border:0;cursor:pointer;justify-content:center;margin-top:6px}
+.detail-quote-form button:disabled{opacity:.55;cursor:wait}
+.detail-quote-result{margin-top:14px;padding:12px;border-radius:7px;background:#f3f6f8;color:#34465b;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.result-details-link{margin-top:12px;padding:10px 13px;font-size:10px}
+@media(max-width:850px){.detail-layout{grid-template-columns:1fr}.detail-sidebar{position:static}}
+@media(max-width:600px){.detail-cover{height:220px}.detail-copy{padding:19px}.detail-sidebar{padding:19px}}
