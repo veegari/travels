@@ -59,13 +59,13 @@ class InventoryContentController extends \Illuminate\Routing\Controller
         foreach ($data['images'] as $image) {
             $path = $image->store('inventory/'.$module.'/'.$id.'/gallery', 'public');
             if ($module === 'hotels') {
-                DB::table('hotels_images')->insert([
-                    'id' => $this->legacyId('hotels_images'), 'img' => $path, 'hotel_id' => (string) $id,
+                $this->insertLegacyRow('hotels_images', [
+                    'img' => $path, 'hotel_id' => (string) $id,
                     'image_created_at' => now(), 'order' => (string) (DB::table('hotels_images')->where('hotel_id', $id)->count()),
                 ]);
             } elseif ($module === 'tours') {
-                DB::table('tours_images')->insert([
-                    'id' => $this->legacyId('tours_images'), 'img' => $path, 'tour_id' => (string) $id,
+                $this->insertLegacyRow('tours_images', [
+                    'img' => $path, 'tour_id' => (string) $id,
                     'image_created_at' => now(), 'order' => (string) (DB::table('tours_images')->where('tour_id', $id)->count()),
                 ]);
             } else {
@@ -86,6 +86,7 @@ class InventoryContentController extends \Illuminate\Routing\Controller
         $image = DB::table($table)->where('id', $imageId)->where($owner, (string) $id)->first();
         abort_unless($image, 404);
         if (str_starts_with((string) $image->img, 'inventory/')) Storage::disk('public')->delete($image->img);
+        abort_unless(str_starts_with((string) $image->img, 'inventory/'), 403, 'Legacy gallery files are read-only in this manager.');
         DB::table($table)->where('id', $imageId)->delete();
         return back()->with('status', 'Gallery image removed.');
     }
@@ -109,8 +110,8 @@ class InventoryContentController extends \Illuminate\Routing\Controller
             DB::table($table)->where('id', $existing->id)->update(collect($data)->except('language_id')->all());
         } else {
             $row = [$foreign => $id, 'language_id' => $data['language_id'], 'name' => $data['name'] ?? null, 'desc' => $data['desc'] ?? null, 'policy' => $data['policy'] ?? null];
-            if ($module !== 'cars') $row['id'] = $this->legacyId($table);
-            DB::table($table)->insert($row);
+            if ($module !== 'cars') $this->insertLegacyRow($table, $row);
+            else DB::table($table)->insert($row);
         }
         return back()->with('status', 'Translation saved.');
     }
@@ -147,23 +148,34 @@ class InventoryContentController extends \Illuminate\Routing\Controller
 
     private function findOrCreateLookup(string $table, string $key, string $name): int
     {
-        $existing = DB::table($table)->where('name', $name)->value($key);
-        if ($existing) return (int) $existing;
-        $id = ((int) DB::table($table)->max($key)) + 1;
-        DB::table($table)->insert([$key => $id, 'name' => $name]);
-        return $id;
+        $lock = 'inventory-content-'.substr(sha1($table), 0, 20);
+        $mysql = DB::connection()->getDriverName() === 'mysql';
+        if ($mysql) {
+            $result = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lock]);
+            abort_unless((int) ($result->acquired ?? 0) === 1, 503, 'Lookup creation is busy. Try again.');
+        }
+        try {
+            $existing = DB::table($table)->where('name', $name)->value($key);
+            if ($existing) return (int) $existing;
+            $id = ((int) DB::table($table)->max($key)) + 1;
+            DB::table($table)->insert([$key => $id, 'name' => $name]);
+            return $id;
+        } finally {
+            if ($mysql) DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lock]);
+        }
     }
 
-    private function legacyId(string $table): int
+    private function insertLegacyRow(string $table, array $row): void
     {
         $lock = 'inventory-content-'.substr(sha1($table), 0, 20);
         $mysql = DB::connection()->getDriverName() === 'mysql';
         if ($mysql) {
             $result = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lock]);
-            abort_unless((int) ($result->acquired ?? 0) === 1, 503, 'Image or translation creation is busy. Try again.');
+            abort_unless((int) ($result->acquired ?? 0) === 1, 503, 'Inventory content creation is busy. Try again.');
         }
         try {
-            return ((int) DB::table($table)->max('id')) + 1;
+            $row['id'] = ((int) DB::table($table)->max('id')) + 1;
+            DB::table($table)->insert($row);
         } finally {
             if ($mysql) DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lock]);
         }
