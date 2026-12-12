@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 panel.classList.toggle('is-active', active);
             });
             if (feedback) {
-                feedback.textContent = 'Search forms are being connected to live availability. No search has been submitted yet.';
+                feedback.textContent = 'Hotel, tour and car searches use managed inventory. Flight supplier connection will follow.';
             }
         };
 
