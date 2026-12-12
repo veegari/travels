@@ -80,7 +80,7 @@ class LegacyBookingCreationService
         }
 
         $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
-        $attributes['module_type'] = $module;\n        $attributes['vat'] ??= '';\n        $attributes['tax'] ??= '';\n        $attributes['gst'] ??= 0;\n        $attributes['redirect'] ??= '';\n        $attributes['booking_additional_notes'] ??= '';
+        $attributes['module_type'] = $module;\n        if ($module === 'hotels') {\n            $attributes['vat'] ??= '';\n            $attributes['tax'] ??= '';\n            $attributes['gst'] ??= 0;\n        }\n        if (in_array($module, ['tours', 'cars'], true)) {\n            $attributes['redirect'] ??= '';\n            $attributes['booking_additional_notes'] ??= '';\n        }
         $attributes['booking_ref_no'] = $this->newReference();
         $attributes['booking_date'] = now()->toDateString();
         $attributes['booking_status'] = 'pending';
