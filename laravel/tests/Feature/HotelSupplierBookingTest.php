@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Contracts\\HotelSupplier;
-use App\\Services\\HotelSuppliers\\HotelSupplierBookingService;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use App\Contracts\HotelSupplier;
+use App\Services\HotelSuppliers\HotelSupplierBookingService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class HotelSupplierBookingTest extends TestCase
 {
