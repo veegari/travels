@@ -120,7 +120,6 @@ class BookingController extends \Illuminate\Routing\Controller
             default => 'The supplier booking remains unsuccessful. Review the supplier response before retrying.',
         };
 
-        $notifier->send($module, $reference, 'Booking refund update', 'Your refund status is now '.$result['refund_status'].'.');
         return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
     }
 
@@ -165,6 +164,7 @@ class BookingController extends \Illuminate\Routing\Controller
             default => 'Stripe did not complete the refund. Review the gateway response before further action.',
         };
 
+        $notifier->send($module, $reference, 'Booking refund update', 'Your refund status is now '.$result['refund_status'].'.');
         return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
     }
 
