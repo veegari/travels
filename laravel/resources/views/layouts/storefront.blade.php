@@ -73,7 +73,7 @@
             </div>
             <div><h3>Explore</h3><a href="#services">Flights</a><a href="#services">Hotels</a><a href="#services">Tours</a><a href="#services">Car rentals</a></div>
             <div><h3>Your account</h3><a href="{{ route('login') }}">Sign in</a><a href="{{ route('customer.signup') }}">Create account</a>@auth<a href="{{ route('customer.bookings') }}">My bookings</a>@endauth</div>
-            <div><h3>Need help?</h3><p>Our team is here to help you plan with confidence.</p><a href="mailto:info@umepata.com">Contact support</a></div>
+            <div><h3>Need help?</h3><p>Our team is here to help you plan with confidence.</p><span>Contact details will appear here.</span></div>
         </div>
         <div class="site-container footer-bottom"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}. All rights reserved.</span><span>Travel made easier.</span></div>
     </footer>
