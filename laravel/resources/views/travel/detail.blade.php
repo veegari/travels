@@ -102,13 +102,14 @@
                     @endauth
                 @elseif($module === 'cars')
                     <h2>Get your car quote</h2>
-                    <p>Choose your pickup date and passenger count. A verified quote will use the current listed vehicle rate.</p>
+                    <p>Choose pickup and return dates and passenger count. The catalogue has a fixed rate rather than a per-day rate, so the quote preserves the selected rental period without multiplying the listed price by days.</p>
                     @auth
                         <form class="detail-quote-form" data-quote-url="{{ route('customer.quotes.cars') }}">
                             @csrf
                             <input type="hidden" name="car_id" value="{{ $item->id }}">
                             <input type="hidden" name="from_airport" value="{{ $item->airport_code }}">
                             <label>Pickup date<input type="date" name="date" min="{{ now()->toDateString() }}" required></label>
+                            <label>Return date<input type="date" name="return_date" min="{{ now()->addDay()->toDateString() }}" required></label>
                             <label>Adults<input type="number" name="adults" min="1" max="30" value="2" required></label>
                             <label>Children<input type="number" name="childs" min="0" max="30" value="0"></label>
                             <label>Currency<select name="currency" required>@foreach(DB::table('currencies')->where('status','1')->orderByDesc('default')->orderBy('name')->get(['name']) as $currencyOption)<option value="{{ $currencyOption->name }}" @selected($currencyOption->name === $currency)>{{ $currencyOption->name }}</option>@endforeach</select></label>
@@ -213,7 +214,7 @@ document.querySelectorAll('.detail-quote-form').forEach((form) => {
                 throw new Error(messages);
             }
             const summary = data.summary || {};
-            output.textContent = 'Verified quote: ' + (summary.currency || '') + ' ' + Number(summary.price_markup || 0).toFixed(2) + '. This quote is time-limited; continue to booking while it is valid.';
+            output.textContent = 'Verified quote: ' + (summary.currency || '') + ' ' + Number(summary.price_markup || 0).toFixed(2) + (summary.pickup_date ? ' · ' + summary.pickup_date + ' to ' + summary.return_date + ' (' + summary.rental_days + ' days; catalogue rate basis)' : '') + '. This quote is time-limited; continue to booking while it is valid.';
             output.dataset.quoteToken = data.quote || '';
             const bookingForm = form.parentElement.querySelector('.detail-booking-form');
             bookingForm.querySelector('[name="quote"]').value = data.quote || '';
