@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Services\\HotelSuppliers\\HotelbedsHotelSupplier;
-use Illuminate\\Support\\Facades\\Http;
-use Tests\\TestCase;
+use App\Services\HotelSuppliers\HotelbedsHotelSupplier;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
 
 class HotelbedsHotelSupplierTest extends TestCase
 {
@@ -119,7 +119,7 @@ class HotelbedsHotelSupplierTest extends TestCase
 
     public function test_hotelbeds_rejects_multiple_rooms_until_room_specific_rate_selection_is_supported(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         app(HotelbedsHotelSupplier::class)->details([
             'hotel_id' => '3424',
