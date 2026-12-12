@@ -64,7 +64,9 @@
             <section class="pt-card pt-content">
                 <div class="d-flex justify-content-between align-items-center gap-3"><h2 class="h5 fw-bold mb-0">Booking amount</h2><div class="h5 fw-bold mb-0">{{ $booking->currency_markup ?? $booking->currency_original ?? '' }} {{ $booking->price_markup ?? '—' }}</div></div>
                 <div class="pt-muted small mt-2">Payment gateway: {{ $booking->payment_gateway ?: 'Not recorded' }} · Payment date: {{ $booking->payment_date ?: '—' }}</div>
-                @if ($canPay)
+                @if ($managedHotelPayment && $paymentStatus !== 'paid')
+                    <div class="alert alert-info mt-3 mb-0">This reservation uses managed hotel inventory. Its payment will follow the existing managed-inventory process; online Stripe checkout is not available for this booking.</div>
+                @elseif ($canPay)
                     <div class="border-top mt-3 pt-3">
                         <p class="mb-3">Payment has not yet been confirmed. Continue to secure checkout to complete your reservation.</p>
                         <form method="POST" action="{{ $module === 'hotels' ? route('customer.bookings.hotels.pay.stripe', $booking->booking_ref_no) : route('customer.bookings.modules.pay.stripe', [$module, $booking->booking_ref_no]) }}">
