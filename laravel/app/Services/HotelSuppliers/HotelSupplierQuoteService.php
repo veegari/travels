@@ -120,7 +120,9 @@ class HotelSupplierQuoteService
         $response = $this->suppliers->get($supplier)->details($criteria);
         $hotel = $response['hotel'] ?? null;
         $room = $this->findById($response['rooms'] ?? [], (string) ($input['room_id'] ?? ''));
-        if (! is_array($hotel) || ! is_array($room)) {
+        if (! is_array($hotel) || ! is_array($room)
+            || (string) ($hotel['id'] ?? '') !== $criteria['hotel_id']
+            || trim((string) ($hotel['name'] ?? '')) === '') {
             throw new InvalidArgumentException('The selected hotel or room is no longer available from the supplier.');
         }
         $option = $this->findById($room['options'] ?? [], (string) ($input['option_id'] ?? ''));
@@ -182,15 +184,15 @@ class HotelSupplierQuoteService
             'supplier' => $supplier,
             'hotel_id' => $hotelId,
             'hotel_name' => (string) ($hotel['name'] ?? ''),
-            'hotel_phone' => (string) ($hotel['phone'] ?? ''),
-            'hotel_email' => (string) ($hotel['email'] ?? ''),
-            'hotel_website' => (string) ($hotel['website'] ?? ''),
-            'hotel_address' => (string) ($hotel['address'] ?? ''),
+            'hotel_phone' => (string) ($hotel['phone'] ?? 'N/A'),
+            'hotel_email' => (string) ($hotel['email'] ?? 'N/A'),
+            'hotel_website' => (string) ($hotel['website'] ?? 'N/A'),
+            'hotel_address' => (string) ($hotel['address'] ?? 'N/A'),
             'room_data' => $roomData,
             'location' => (string) ($hotel['city'] ?? ''),
-            'location_cords' => (string) ($hotel['location_cords'] ?? ''),
-            'hotel_img' => (string) ($hotel['image'] ?? ''),
-            'stars' => (string) ($hotel['stars'] ?? ''),
+            'location_cords' => (string) ($hotel['location_cords'] ?? '0,0'),
+            'hotel_img' => (string) ($hotel['image'] ?? 'hotel.jpg'),
+            'stars' => (string) ($hotel['stars'] ?? '0'),
             'checkin' => $checkin->toDateString(),
             'checkout' => $checkout->toDateString(),
             'booking_nights' => $nights,
