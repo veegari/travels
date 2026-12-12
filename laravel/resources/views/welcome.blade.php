@@ -23,6 +23,68 @@
         </div>
         <div class="hero-bottom-line"></div>
     </section>
+    <section class="search-section" id="search" aria-labelledby="search-title">
+        <div class="site-container">
+            <div class="search-intro">
+                <div><span class="eyebrow eyebrow-dark">START PLANNING</span><h2 id="search-title">Let’s find your next trip.</h2></div>
+                <p>Choose what you’re looking for and tell us a little about your plans.</p>
+            </div>
+            <div class="search-panel" data-travel-search>
+                <div class="search-tabs" role="tablist" aria-label="Choose a travel service">
+                    <button class="search-tab is-active" id="tab-flights" type="button" role="tab" aria-selected="true" aria-controls="panel-flights" data-search-tab="flights"><span aria-hidden="true">↗</span> Flights</button>
+                    <button class="search-tab" id="tab-hotels" type="button" role="tab" aria-selected="false" aria-controls="panel-hotels" data-search-tab="hotels"><span aria-hidden="true">⌂</span> Hotels</button>
+                    <button class="search-tab" id="tab-tours" type="button" role="tab" aria-selected="false" aria-controls="panel-tours" data-search-tab="tours"><span aria-hidden="true">✳</span> Tours</button>
+                    <button class="search-tab" id="tab-cars" type="button" role="tab" aria-selected="false" aria-controls="panel-cars" data-search-tab="cars"><span aria-hidden="true">⌁</span> Car rentals</button>
+                </div>
+                <div class="search-content">
+                    <form class="search-form is-active" id="panel-flights" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
+                        <div class="search-fields flight-fields">
+                            <label class="search-field"><span>From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
+                            <label class="search-field"><span>To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
+                            <label class="search-field"><span>Departure</span><input name="departure_date" type="date" required></label>
+                            <label class="search-field"><span>Return</span><input name="return_date" type="date"></label>
+                            <label class="search-field"><span>Travellers</span><select name="travellers"><option value="1">1 traveller</option><option value="2">2 travellers</option><option value="3">3 travellers</option><option value="4">4 travellers</option><option value="5">5 travellers</option><option value="6">6 travellers</option><option value="7">7 travellers</option><option value="8">8 travellers</option><option value="9">9 travellers</option></select></label>
+                            <label class="search-field"><span>Cabin</span><select name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select></label>
+                        </div>
+                        <p class="search-hint">Leave the return date empty for a one-way journey.</p>
+                        <button class="search-submit" type="submit">Search flights <span>↗</span></button>
+                    </form>
+                    <form class="search-form" id="panel-hotels" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
+                        <div class="search-fields hotel-fields">
+                            <label class="search-field"><span>Destination</span><input name="destination" type="text" placeholder="City, area or hotel" required></label>
+                            <label class="search-field"><span>Check-in</span><input name="checkin" type="date" required></label>
+                            <label class="search-field"><span>Check-out</span><input name="checkout" type="date" required></label>
+                            <label class="search-field"><span>Rooms</span><select name="rooms"><option>1 room</option><option>2 rooms</option><option>3 rooms</option><option>4 rooms</option></select></label>
+                            <label class="search-field"><span>Guests</span><select name="guests"><option>1 adult</option><option selected>2 adults</option><option>3 adults</option><option>4 adults</option><option>2 adults, 1 child</option><option>2 adults, 2 children</option></select></label>
+                        </div>
+                        <button class="search-submit" type="submit">Search stays <span>↗</span></button>
+                    </form>
+                    <form class="search-form" id="panel-tours" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
+                        <div class="search-fields tour-fields">
+                            <label class="search-field"><span>Destination</span><input name="destination" type="text" placeholder="Where would you like to explore?" required></label>
+                            <label class="search-field"><span>Tour date</span><input name="date" type="date" required></label>
+                            <label class="search-field"><span>Adults</span><select name="adults"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+                            <label class="search-field"><span>Children</span><select name="children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+                        </div>
+                        <button class="search-submit" type="submit">Explore tours <span>↗</span></button>
+                    </form>
+                    <form class="search-form" id="panel-cars" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
+                        <div class="search-fields car-fields">
+                            <label class="search-field"><span>Pick-up location</span><input name="pickup_location" type="text" placeholder="City or airport" required></label>
+                            <label class="search-field"><span>Pick-up date</span><input name="pickup_date" type="date" required></label>
+                            <label class="search-field"><span>Pick-up time</span><input name="pickup_time" type="time" value="10:00" required></label>
+                            <label class="search-field"><span>Return date</span><input name="return_date" type="date" required></label>
+                            <label class="search-field"><span>Passengers</span><select name="passengers"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+                        </div>
+                        <button class="search-submit" type="submit">Find a car <span>↗</span></button>
+                    </form>
+                    <p class="search-feedback" data-search-feedback role="status" aria-live="polite">Search forms are being connected to live availability. No search has been submitted yet.</p>
+                </div>
+            </div>
+            <div class="search-assurance"><span>✓ Clear booking details</span><span>✓ Secure checkout</span><span>✓ Help when you need it</span></div>
+        </div>
+    </section>
+
     <section class="services-section" id="services">
         <div class="site-container">
             <div class="section-heading"><div><span class="eyebrow eyebrow-dark">ONE PLACE, MANY POSSIBILITIES</span><h2>Where would you like to go?</h2></div><p>Choose the kind of journey you have in mind. We’re bringing your travel essentials together.</p></div>
