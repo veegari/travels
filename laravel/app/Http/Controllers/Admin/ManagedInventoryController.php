@@ -36,6 +36,10 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 ->where('hotels_rooms.room_desc', self::ROOM_MARKER)
                 ->select('hotels_rooms.*', 'hotels_settings.name as room_name')
                 ->orderBy('hotels_rooms.id')->get();
+            foreach ($data['rooms'] as $managedRoom) {
+                $managedRoom->amenity_ids = DB::table('rooms_amenties_fk')->where('room_id', $managedRoom->id)->pluck('amenity_id')->map(fn ($v) => (int) $v)->all();
+            }
+            $data['roomAmenityOptions'] = DB::table('hotels_settings')->where('setting_type', 'room_amenities')->orderBy('name')->get();
             $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
             $data['contracts'] = DB::table('hotel_rate_contracts')->orderByDesc('contract_year')->get();
             $data['activeContracts'] = $data['contracts']->where('status', 'active');
@@ -152,15 +156,18 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
             'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
             'status' => ['required', 'in:0,1'],
+            'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
-        $this->insertLegacyRow('hotels_rooms', [
+        $amenityIds = $this->validRoomAmenityIds($data['amenities'] ?? []);
+        $roomId = $this->insertLegacyRow('hotels_rooms', [
             'hotel_id' => $hotelId, 'room_type_id' => $data['room_type_id'],
             'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
             'room_desc' => self::ROOM_MARKER, 'room_min_stay' => 1, 'room_order' => 0,
             'extra_bed' => 0, 'extra_bed_charges' => 0, 'room_added_on' => now()->timestamp,
             'room_adult_price' => 0, 'room_child_price' => 0, 'price_type' => 0,
         ]);
+        $this->syncRoomAmenities($roomId, $amenityIds);
         return back()->with('status', 'Managed room category added.');
     }
 
@@ -171,14 +178,17 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
             'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
             'status' => ['required', 'in:0,1'],
+            'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
+        $amenityIds = $this->validRoomAmenityIds($data['amenities'] ?? []);
         $room = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
             ->where('room_desc', self::ROOM_MARKER)->first();
         abort_unless($room, 404);
         DB::table('hotels_rooms')->where('id', $roomId)->update([
             'room_type_id' => $data['room_type_id'], 'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
         ]);
+        $this->syncRoomAmenities($roomId, $amenityIds);
         return back()->with('status', 'Managed room category updated.');
     }
 
@@ -267,9 +277,9 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         return back()->with('status', 'Hotel rate contract created.');
     }
 
-    private function insertLegacyRow(string $table, array $row): void
+    private function insertLegacyRow(string $table, array $row): int
     {
-        abort_unless(in_array($table, ['hotels_rooms', 'tours_itinerary'], true), 404);
+        abort_unless(in_array($table, ['hotels_rooms', 'tours_itinerary', 'rooms_amenties_fk'], true), 404);
         $lock = 'legacy-inventory-'.substr(sha1($table), 0, 20);
         $mysql = DB::connection()->getDriverName() === 'mysql';
         if ($mysql) {
@@ -279,8 +289,26 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         try {
             $row['id'] = ((int) DB::table($table)->max('id')) + 1;
             DB::table($table)->insert($row);
+            return (int) $row['id'];
         } finally {
             if ($mysql) DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lock]);
+        }
+    }
+
+    private function validRoomAmenityIds(array $ids): array
+    {
+        $ids = array_map('intval', $ids);
+        if ($ids && DB::table('hotels_settings')->whereIn('id', $ids)->where('setting_type', '!=', 'room_amenities')->exists()) {
+            abort(422, 'Choose valid room amenities.');
+        }
+        return array_values(array_unique($ids));
+    }
+
+    private function syncRoomAmenities(int $roomId, array $amenityIds): void
+    {
+        DB::table('rooms_amenties_fk')->where('room_id', $roomId)->delete();
+        foreach ($amenityIds as $amenityId) {
+            $this->insertLegacyRow('rooms_amenties_fk', ['room_id' => $roomId, 'amenity_id' => $amenityId]);
         }
     }
 
