@@ -237,7 +237,7 @@ class ManagedInventoryAdministrationTest extends TestCase
 
     public function test_hotel_rack_rate_lines_can_only_be_added_to_active_contracts(): void
     {
-        $this->grant('hotels.page_access', 'hotels.add');
+        $this->grant('hotels.page_access', 'hotels.add', 'hotels.edit');
         $this->actingAs($this->staff());
 
         $this->post('/admin/inventory/hotels/5/rates', [
