@@ -29,7 +29,12 @@ class ManagedInventoryAdministrationTest extends TestCase
             ['id' => 1, 'name' => 'USD', 'status' => '1'],
             ['id' => 2, 'name' => 'EUR', 'status' => '1'],
         ]);
-        Schema::create('hotels', function (Blueprint $table): void {
+        Schema::create('locations', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('city');
+        });
+        DB::table('locations')->insert(['id' => 1, 'city' => 'Arusha']);
+                Schema::create('hotels', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name');
             $table->string('status');
