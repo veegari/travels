@@ -4,7 +4,7 @@ This directory is the extension point for external hotel-provider APIs.
 
 For each external provider:
 
-1. Add a class implementing `App\\Contracts\\HotelSupplier`.
+1. Add a class implementing `App\Contracts\HotelSupplier`.
 2. Implement `details(array $criteria): array` and `book(array $bookingData): array`.
 3. Put provider-specific HTTP calls, authentication, timeouts and response mapping in that adapter.
 4. Register the adapter in `config/hotel_suppliers.php`; keep it disabled until credentials and integration tests are ready.
@@ -14,7 +14,7 @@ Preserve the provider's native hotel, room, rate and offer identifiers, together
 with the original booking payload in the quote snapshot. The booking adapter
 must submit the provider-specific payload required to complete that reservation.
 
-The registry is `App\\Services\\HotelSuppliers\\HotelSupplierRegistry`.
+The registry is `App\Services\HotelSuppliers\HotelSupplierRegistry`.
 
 ## Keep managed inventory separate
 
