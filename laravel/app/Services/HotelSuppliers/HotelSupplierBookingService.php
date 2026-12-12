@@ -217,11 +217,9 @@ class HotelSupplierBookingService
             $data['supplier_booking_error'] = $outcome['error'];
             $data['supplier_booking_updated_at'] = now()->toIso8601String();
             $locked->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
-            $locked->booking_status = match ($status) {
-                'confirmed' => 'confirmed',
-                'failed' => 'failed',
-                default => 'pending',
-            };
+            // The legacy MySQL enum allows pending/confirmed/cancelled only.
+            // Keep supplier rejection in booking_data.supplier_booking_status.
+            $locked->booking_status = $status === 'confirmed' ? 'confirmed' : 'pending';
             if ($outcome['pnr'] !== null) {
                 $locked->pnr = $outcome['pnr'];
             }
