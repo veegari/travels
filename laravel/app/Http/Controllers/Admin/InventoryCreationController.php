@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\LegacyUserRole;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\View\\View;
+use App\Models\LegacyUserRole;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
-class InventoryCreationController extends \\Illuminate\\Routing\\Controller
+class InventoryCreationController extends \Illuminate\Routing\Controller
 {
     private const MODULES = ['hotels', 'tours', 'cars'];
 
