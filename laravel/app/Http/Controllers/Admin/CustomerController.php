@@ -50,7 +50,11 @@ class CustomerController extends \Illuminate\Routing\Controller
             ->where('user_id', $userId)
             ->firstOrFail();
 
-        $customerBookings = $bookings->forCustomer($customer->user_id);\n        $customerBookings->each(fn ($booking) => $booking->setAttribute(\n            'booking_module',\n            str_replace('_bookings', '', $booking->getTable()),\n        ));
+        $customerBookings = $bookings->forCustomer($customer->user_id);
+        $customerBookings->each(fn ($booking) => $booking->setAttribute(
+            'booking_module',
+            str_replace('_bookings', '', $booking->getTable()),
+        ));
 
         return view('admin.customers.show', [
             'customer' => $customer,
