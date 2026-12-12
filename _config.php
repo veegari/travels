@@ -66,3 +66,25 @@ define('dbport', (int) $databaseEnv('DB_PORT', '3306'));
 define('dbname', $databaseEnv('DB_DATABASE'));
 define('username', $databaseEnv('DB_USERNAME'));
 define('password', $databaseEnv('DB_PASSWORD'));
+
+
+// Optional MySQL TLS configuration for the legacy PHPTravel PDO/Medoo
+// connections. Use the CA bundle supplied by the database provider.
+define('dbsslca', $databaseEnv('DB_SSL_CA', $databaseEnv('MYSQL_ATTR_SSL_CA')));
+
+function legacyMysqlPdoOptions(): array
+{
+    $options = [];
+    if (defined('PDO::MYSQL_ATTR_SSL_CA') && defined('dbsslca') && dbsslca !== '') {
+        if (!is_file(dbsslca) || !is_readable(dbsslca)) {
+            throw new RuntimeException('The configured MySQL SSL CA file is missing or unreadable.');
+        }
+
+        $options[PDO::MYSQL_ATTR_SSL_CA] = dbsslca;
+        if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+        }
+    }
+
+    return $options;
+}
