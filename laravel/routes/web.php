@@ -6,6 +6,7 @@ use App\Http\Controllers\TravelSearchController;
 use App\Http\Controllers\TravelDetailController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
@@ -35,6 +36,9 @@ Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountControl
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
+    Route::patch('/customers/{userId}/status', [AdminCustomerController::class, 'updateStatus'])->where('userId', '[A-Za-z0-9._-]{1,64}')->middleware('throttle:10,1')->name('customers.status');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
