@@ -29,8 +29,8 @@ class BookingController extends \Illuminate\Routing\Controller
         $filters = $request->validate([
             'reference' => ['nullable', 'string', 'max:100'],
             'module' => ['nullable', 'in:flights,hotels,tours,cars'],
-            'booking_status' => ['nullable', 'in:pending,confirmed,cancelled,failed'],
-            'payment_status' => ['nullable', 'in:paid,unpaid,refunded,failed'],
+            'booking_status' => ['nullable', 'in:pending,confirmed,cancelled'],
+            'payment_status' => ['nullable', 'in:paid,unpaid,refunded,disputed'],
             'supplier_booking_status' => ['nullable', 'in:not_recorded,not_required,awaiting_payment,processing,confirmed,pending,failed,unknown'],
             'cancellation_status' => ['nullable', 'in:not_requested,requested,pending_supplier,confirmed,rejected,unknown'],
             'refund_status' => ['nullable', 'in:not_requested,eligible,processing,succeeded,failed,unknown,not_required'],
