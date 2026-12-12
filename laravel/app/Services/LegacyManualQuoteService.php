@@ -69,6 +69,14 @@ class LegacyManualQuoteService
             }
         }
 
+        if ($module === 'flights') {
+            foreach (['routes', 'booking_data'] as $field) {
+                if (json_encode($quote['record'][$field] ?? null) !== json_encode($fresh['record'][$field] ?? null)) {
+                    throw new InvalidArgumentException('The selected flight details have changed. Please request a fresh quote.');
+                }
+            }
+        }
+
         return [
             'record' => $fresh['record'],
             'request' => $request,
