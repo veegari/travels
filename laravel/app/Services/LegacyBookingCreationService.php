@@ -80,7 +80,7 @@ class LegacyBookingCreationService
         }
 
         $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
-        $attributes['module_type'] = $module;
+        $attributes['module_type'] = $module;\n        $attributes['vat'] ??= '';\n        $attributes['tax'] ??= '';\n        $attributes['gst'] ??= 0;\n        $attributes['redirect'] ??= '';\n        $attributes['booking_additional_notes'] ??= '';
         $attributes['booking_ref_no'] = $this->newReference();
         $attributes['booking_date'] = now()->toDateString();
         $attributes['booking_status'] = 'pending';
@@ -93,7 +93,7 @@ class LegacyBookingCreationService
             'email' => $customer->email,
             'phone' => $customer->phone,
         ], JSON_THROW_ON_ERROR);
-        $attributes['guest'] = json_encode($guests, JSON_THROW_ON_ERROR);
+        $attributes['guest'] = json_encode($guests, JSON_THROW_ON_ERROR);\n\n        foreach (['booking_data', 'routes', 'room_data'] as $jsonField) {\n            if (isset($attributes[$jsonField]) && (is_array($attributes[$jsonField]) || is_object($attributes[$jsonField]))) {\n                $attributes[$jsonField] = json_encode($attributes[$jsonField], JSON_THROW_ON_ERROR);\n            }\n        }
 
         if (in_array($module, ['hotels', 'tours', 'cars'], true)) {
             $attributes = array_merge($attributes, $contact);
@@ -112,9 +112,9 @@ class LegacyBookingCreationService
     {
         $required = match ($module) {
             'flights' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'booking_data', 'routes'],
-            'hotels' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'hotel_id', 'hotel_name', 'room_data', 'checkin', 'checkout'],
-            'tours' => ['tours_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'tours_name'],
-            'cars' => ['car_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'cars_name'],
+            'hotels' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email', 'hotel_website', 'hotel_address', 'room_data', 'checkin', 'checkout'],
+            'tours' => ['tours_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'tours_name', 'tour_type', 'tour_img', 'tour_location', 'tour_latitude', 'tour_longitude', 'tour_stars'],
+            'cars' => ['car_id', 'price_markup', 'actual_price', 'currency_original', 'currency_markup', 'supplier', 'cars_name', 'car_img', 'car_location', 'car_stars'],
         };
 
         foreach ($required as $field) {
