@@ -76,6 +76,17 @@ class LegacyBookingCreationService
         $quote = $this->quotes->claim($quoteToken, $module, (string) $customer->user_id);
         $record = $quote['record'];
 
+        $manualSupplier = match ($module) {
+            'flights' => 'flights',
+            'tours' => 'tours',
+            'cars' => 'cars',
+            default => null,
+        };
+        if ($manualSupplier !== null && ($record['supplier'] ?? null) === $manualSupplier) {
+            $quote = $this->manualQuotes->revalidate($module, $quote);
+            $record = $quote['record'];
+        }
+
         // Managed hotel inventory has a separate lock/rack-rate reservation workflow.
         // Never let the generic supplier-quote path bypass that inventory transaction.
         if ($module === 'hotels' && ! empty($quote['managed_inventory'])) {
