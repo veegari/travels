@@ -44,6 +44,7 @@ class StripeHotelCheckoutTest extends TestCase
 
         config(['services.stripe.secret' => 'sk_test_secret']);
         $this->actingAs(new GenericUser([
+            'id' => 1,
             'user_id' => 'customer-1',
             'email' => 'customer@example.com',
         ]));
