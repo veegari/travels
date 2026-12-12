@@ -306,6 +306,51 @@ class CancellationRefundManagementTest extends TestCase
         );
     }
 
+    public function test_verified_refund_webhook_notifies_customer_only_after_accepting_gateway_event(): void
+    {
+        Notification::fake();
+        DB::table('flights_bookings')->where('booking_ref_no', 'FL-CANCEL-100')->update([
+            'email' => 'traveller@example.com',
+            'booking_data' => json_encode([
+                'supplier_booking_status' => 'confirmed',
+                'cancellation_status' => 'confirmed',
+                'refund_status' => 'processing',
+                'stripe_refund_id' => 're_webhook_notice_100',
+            ]),
+        ]);
+
+        config(['services.stripe.webhook_secret' => 'whsec_refund_test']);
+        $body = json_encode([
+            'id' => 'evt_refund_notice_100',
+            'type' => 'refund.updated',
+            'data' => ['object' => [
+                'id' => 're_webhook_notice_100',
+                'status' => 'succeeded',
+                'amount' => 20000,
+                'currency' => 'usd',
+                'payment_intent' => 'pi_FL-CANCEL-100',
+                'metadata' => ['booking_reference' => 'FL-CANCEL-100', 'module' => 'flights'],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_refund_test');
+
+        $this->call('POST', '/api/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $body)->assertOk();
+
+        Notification::assertSentOnDemand(
+            BookingLifecycleNotification::class,
+            fn ($notification, $channels, $notifiable) => in_array('mail', $channels, true)
+                && ($notifiable->routes['mail'] ?? null) === 'traveller@example.com'
+        );
+        $this->assertDatabaseHas('flights_bookings', [
+            'booking_ref_no' => 'FL-CANCEL-100',
+            'payment_status' => 'refunded',
+        ]);
+    }
+
     private function insertBooking(string $table, string $reference, string $userId, array $data, ?string $supplier = 'externalair'): void
     {
         DB::table($table)->insert([
