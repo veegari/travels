@@ -18,8 +18,8 @@ class LegacySchemaMigrationSmokeTest extends TestCase
         $this->assertTrue(Schema::hasColumn('tours_bookings', 'phone_e164'));
         $this->assertTrue(Schema::hasColumn('cars_bookings', 'phone_e164'));
 
-        $this->assertSame('string', Schema::getColumnType('hotels_bookings', 'address'));
-        $this->assertSame('string', Schema::getColumnType('tours_bookings', 'address'));
+        $this->assertSame('varchar', Schema::getColumnType('hotels_bookings', 'address'));
+        $this->assertSame('varchar', Schema::getColumnType('tours_bookings', 'address'));
         $this->assertSame('text', Schema::getColumnType('cars_bookings', 'address'));
 
         $this->assertTrue(Schema::hasTable('booking_audit_events'));
