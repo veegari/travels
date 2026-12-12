@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\LegacyUserRole;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\View\\View;
+use App\Models\LegacyUserRole;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
-class ManagedInventoryController extends \\Illuminate\\Routing\\Controller
+class ManagedInventoryController extends \Illuminate\Routing\Controller
 {
     private const MODULES = ['hotels', 'tours', 'cars'];
     private const ROOM_MARKER = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
@@ -132,10 +132,12 @@ class ManagedInventoryController extends \\Illuminate\\Routing\\Controller
             'status' => ['required', 'in:0,1'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
-        $updated = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
-            ->where('room_desc', self::ROOM_MARKER)
-            ->update(['room_type_id' => $data['room_type_id'], 'room_quantity' => $data['room_quantity'], 'status' => $data['status']]);
-        abort_unless($updated, 404);
+        $room = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
+            ->where('room_desc', self::ROOM_MARKER)->first();
+        abort_unless($room, 404);
+        DB::table('hotels_rooms')->where('id', $roomId)->update([
+            'room_type_id' => $data['room_type_id'], 'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
+        ]);
         return back()->with('status', 'Managed room category updated.');
     }
 
@@ -145,7 +147,7 @@ class ManagedInventoryController extends \\Illuminate\\Routing\\Controller
         abort_unless(DB::table('hotels')->where('id', $hotelId)->exists(), 404);
         $data = $request->validate([
             'contract_id' => ['required', 'integer', 'exists:hotel_rate_contracts,id'],
-            'season_name' => ['required', 'string', 'max:80'], 'period_label' => ['required', 'regex:/^\\d{1,2} [A-Za-z]{3} - \\d{1,2} [A-Za-z]{3}$/', 'max:190'],
+            'season_name' => ['required', 'string', 'max:80'], 'period_label' => ['required', 'regex:/^\d{1,2} [A-Za-z]{3} - \d{1,2} [A-Za-z]{3}$/', 'max:190'],
             'rate_label' => ['required', 'in:Single room,Double sharing,Third person sharing'],
             'rate_amount' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'currency' => ['required', 'exists:currencies,name'], 'rate_unit' => ['required', 'string', 'max:80'],
