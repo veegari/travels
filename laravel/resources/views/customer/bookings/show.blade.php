@@ -55,6 +55,11 @@
                         <div class="col-sm-6"><div class="pt-muted small">Car pickup date</div><div class="fw-semibold">{{ $bookingData['pickup_date'] ?? $bookingData['date'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="pt-muted small">Car return date</div><div class="fw-semibold">{{ $bookingData['return_date'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="pt-muted small">Rental duration</div><div class="fw-semibold">{{ $bookingData['rental_days'] ?? '—' }} day(s)</div></div>
+                        @if (!empty($bookingData['rental_preferences']))
+                            <div class="col-sm-6"><div class="pt-muted small">Requested pickup</div><div class="fw-semibold">{{ $bookingData['rental_preferences']['pickup_location'] ?? '—' }} · {{ $bookingData['rental_preferences']['pickup_time'] ?? '—' }}</div></div>
+                            <div class="col-sm-6"><div class="pt-muted small">Requested return</div><div class="fw-semibold">{{ $bookingData['rental_preferences']['return_location'] ?? '—' }} · {{ $bookingData['rental_preferences']['return_time'] ?? '—' }}</div></div>
+                            <div class="col-12"><div class="small text-warning">Pickup and return preferences are requests, not supplier-confirmed arrangements.</div></div>
+                        @endif
                     @elseif ($module === 'hotels' && ($bookingData['managed_inventory'] ?? false))
                         <div class="col-sm-6"><div class="pt-muted small">Room category</div><div class="fw-semibold">{{ $bookingData['room_type'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="pt-muted small">Rooms reserved</div><div class="fw-semibold">{{ $bookingData['rooms'] ?? '—' }}</div></div>
