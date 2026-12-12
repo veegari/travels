@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerBookingController;
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,17 @@ Route::middleware('guest')->group(function (): void {
 
 Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountController::class, 'activate'])
     ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])->middleware('throttle:10,1')->name('customer.activation');
+
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('bookings.show');
+    Route::post('/bookings/{module}/{reference}/retry-supplier', [AdminBookingController::class, 'retrySupplier'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.retry-supplier');
+});
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
