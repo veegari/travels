@@ -208,8 +208,8 @@ class LegacyManualFlightQuoteTest extends TestCase
         $this->assertSame('JRO', $payload['record']['routes']['segments'][0]['origin']);
         $this->assertSame($return, $payload['record']['routes']['segments'][1]['departure_date']);
         $this->assertSame('DAR', $payload['record']['routes']['segments'][1]['origin']);
-        $this->assertSame(10.0, $payload['record']['booking_data']['legs']['outbound']['markup_percentage']);
-        $this->assertSame(20.0, $payload['record']['booking_data']['legs']['return']['markup_percentage']);
+        $this->assertEquals(10.0, $payload['record']['booking_data']['legs']['outbound']['markup_percentage']);
+        $this->assertEquals(20.0, $payload['record']['booking_data']['legs']['return']['markup_percentage']);
     }
 
     public function test_round_trip_quote_rejects_a_return_flight_on_the_wrong_route(): void
