@@ -288,7 +288,7 @@ class LegacyBookingCreationTest extends TestCase
             ],
         ]);
 
-        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $quotes = app(\App\Services\LegacyManualQuoteService::class);
         $tour = $quotes->quoteTour($customer, [
             'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 2, 'childs' => 1,
             'infants' => 0, 'currency' => 'EUR',
@@ -309,7 +309,7 @@ class LegacyBookingCreationTest extends TestCase
         $customer = (new LegacyUser())->forceFill([
             'user_id' => 'quote-customer', 'user_type' => 'Customer', 'status' => '1',
         ]);
-        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $quotes = app(\App\Services\LegacyManualQuoteService::class);
         $issued = $quotes->quoteTour($customer, [
             'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'childs' => 0,
             'infants' => 0, 'currency' => 'USD',
