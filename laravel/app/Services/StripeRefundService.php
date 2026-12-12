@@ -41,7 +41,7 @@ class StripeRefundService
             if (in_array($state, ['processing', 'succeeded', 'unknown'], true)) {
                 return ['submit' => false, 'booking' => $booking, 'state' => $state];
             }
-            if (! in_array($state, ['eligible', 'not_requested', 'failed'], true)) {
+            if (! in_array($state, ['eligible', 'not_requested'], true)) {
                 throw new InvalidArgumentException('The refund is not eligible for processing.');
             }
 
@@ -50,7 +50,7 @@ class StripeRefundService
             if ($amount <= 0 || ! preg_match('/^[a-z]{3}$/', $currency)) {
                 throw new InvalidArgumentException('The saved booking amount or currency is invalid.');
             }
-            $multiplier = in_array(strtoupper($currency), ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','VND','VUV','XAF','XOF','XPF'], true) ? 1 : 100;
+            $upperCurrency = strtoupper($currency);\n            $multiplier = in_array($upperCurrency, ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','VND','VUV','XAF','XOF','XPF'], true) ? 1 : (in_array($upperCurrency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : 100);
             $minor = (int) round($amount * $multiplier);
             if (abs(($minor / $multiplier) - $amount) > 0.00001) {
                 throw new InvalidArgumentException('The booking amount cannot be represented in Stripe currency minor units.');
