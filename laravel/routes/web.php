@@ -3,6 +3,7 @@
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerBookingController;
 use App\Http\Controllers\TravelSearchController;
+use App\Http\Controllers\TravelDetailController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
@@ -10,7 +11,10 @@ use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->name('travel.search');\nRoute::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])\n    ->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])\n    ->name('travel.detail');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->name('travel.search');
+Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
+    ->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])
+    ->name('travel.detail');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
