@@ -358,6 +358,77 @@ class LegacyManualQuoteService
 
     private function buildFlight(array $input): array
     {
+        $tripType = (string) ($input['trip_type'] ?? 'oneway');
+        if ($tripType !== 'round') {
+            return $this->buildOneWayFlight($input);
+        }
+
+        $outboundInput = $input;
+        $outboundInput['trip_type'] = 'oneway';
+        $returnInput = $input;
+        $returnInput['flight_id'] = $input['return_flight_id'] ?? null;
+        $returnInput['departure_date'] = $input['return_date'] ?? null;
+        $returnInput['origin'] = $input['destination'] ?? null;
+        $returnInput['destination'] = $input['origin'] ?? null;
+        $returnInput['trip_type'] = 'oneway';
+
+        $outbound = $this->buildOneWayFlight($outboundInput);
+        $inbound = $this->buildOneWayFlight($returnInput);
+        $outboundRecord = $outbound['record'];
+        $inboundRecord = $inbound['record'];
+        $actual = round($outbound['pricing']['actual_price'] + $inbound['pricing']['actual_price'], 2);
+        $total = round($outbound['pricing']['price_markup'] + $inbound['pricing']['price_markup'], 2);
+        $effectiveMarkup = $actual > 0 ? round((($total / $actual) - 1) * 100, 2) : 0.0;
+
+        $record = $outboundRecord;
+        $record['flight_type'] = 'round';
+        $record['price_original'] = $actual;
+        $record['price_markup'] = $total;
+        $record['actual_price'] = $actual;
+        $record['routes']['segments'] = array_merge(
+            $outboundRecord['routes']['segments'],
+            $inboundRecord['routes']['segments'],
+        );
+        $record['booking_data'] = [
+            'source' => 'legacy_manual_flights',
+            'flight_ids' => [
+                (int) $outboundRecord['booking_data']['flight_ids'][0],
+                (int) $inboundRecord['booking_data']['flight_ids'][0],
+            ],
+            'currency' => $outboundRecord['booking_data']['currency'],
+            'departure_date' => $outboundRecord['booking_data']['departure_date'],
+            'return_date' => $inboundRecord['booking_data']['departure_date'],
+            'passengers' => $outboundRecord['booking_data']['passengers'],
+            'legs' => [
+                'outbound' => [
+                    'unit_prices' => $outboundRecord['booking_data']['unit_prices'],
+                    'markup_percentage' => $outboundRecord['booking_data']['markup_percentage'],
+                    'actual_price' => $outbound['pricing']['actual_price'],
+                    'price_markup' => $outbound['pricing']['price_markup'],
+                ],
+                'return' => [
+                    'unit_prices' => $inboundRecord['booking_data']['unit_prices'],
+                    'markup_percentage' => $inboundRecord['booking_data']['markup_percentage'],
+                    'actual_price' => $inbound['pricing']['actual_price'],
+                    'price_markup' => $inbound['pricing']['price_markup'],
+                ],
+            ],
+        ];
+
+        return ['record' => $record, 'pricing' => [
+            'actual_price' => $actual,
+            'price_markup' => $total,
+            'currency' => $record['currency_markup'],
+            'markup_percentage' => $effectiveMarkup,
+            'adults' => $record['adults'],
+            'children' => $record['childs'],
+            'infants' => $record['infants'],
+            'trip_type' => 'round',
+        ]];
+    }
+
+    private function buildOneWayFlight(array $input): array
+    {
         $date = $this->date($input['departure_date'] ?? null);
         $adults = $this->count($input, 'adults', 1, 9);
         $children = $this->count($input, 'childs', 0, 9);
