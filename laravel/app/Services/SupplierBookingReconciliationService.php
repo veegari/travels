@@ -74,6 +74,8 @@ class SupplierBookingReconciliationService
             throw new InvalidArgumentException('The saved supplier booking data is unavailable for reconciliation.');
         }
 
+        app(\\App\\Services\\BookingAuditTrail::class)->record($module, $reference, 'supplier.reconciliation_started', 'Supplier status lookup started; no new booking was submitted.', $state, $state, ['supplier' => $booking->supplier]);
+
         try {
             $response = $adapter->checkBookingStatus($payload, $reference);
             $status = strtolower((string) ($response['status'] ?? 'unknown'));
@@ -166,6 +168,7 @@ class SupplierBookingReconciliationService
                 $locked->error_response = $outcome['error'];
             }
             $locked->save();
+            app(\\App\\Services\\BookingAuditTrail::class)->record($module, (string) $locked->booking_ref_no, 'supplier.reconciliation_result', 'Supplier status lookup returned: '.$status.'.', null, $status, ['supplier' => $locked->supplier, 'pnr' => $outcome['pnr'] ?? null, 'reconciliation_count' => $data['supplier_booking_reconciliation_count']]);
 
             return $this->result($module, $locked, $status);
         });
