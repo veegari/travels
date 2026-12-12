@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\FlightBooking;
-use App\\Repositories\\LegacyBookingRepository;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\View\\View;
+use App\Models\FlightBooking;
+use App\Repositories\LegacyBookingRepository;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
-class DashboardController extends \\Illuminate\\Routing\\Controller
+class DashboardController extends \Illuminate\Routing\Controller
 {
     public function __invoke(LegacyBookingRepository $bookings): View
     {
@@ -25,9 +25,6 @@ class DashboardController extends \\Illuminate\\Routing\\Controller
         };
         $dataFor = static fn ($booking): array => $decode($booking->booking_data ?? null);
 
-        $recent = $all->take(8)->values();
-        $moduleCounts = $all->countBy('booking_module');
-
         return view('admin.dashboard', [
             'summary' => [
                 'total' => $all->count(),
@@ -38,8 +35,8 @@ class DashboardController extends \\Illuminate\\Routing\\Controller
                 'cancellations' => $all->filter(fn ($booking) => in_array($dataFor($booking)['cancellation_status'] ?? '', ['requested', 'pending_supplier', 'unknown'], true))->count(),
                 'refunds' => $all->filter(fn ($booking) => in_array($dataFor($booking)['refund_status'] ?? '', ['eligible', 'processing', 'unknown'], true))->count(),
             ],
-            'moduleCounts' => $moduleCounts,
-            'recentBookings' => $recent,
+            'moduleCounts' => $all->countBy('booking_module'),
+            'recentBookings' => $all->take(8)->values(),
             'bookingDataFor' => $dataFor,
         ]);
     }
