@@ -38,6 +38,7 @@ class LegacyBookingPolicy
     {
         return $this->isActive($user)
             && $user->user_type !== 'Customer'
+            && $this->hasBookingPermission($user, 'page_access')
             && $this->hasBookingPermission($user, 'edit');
     }
 
