@@ -91,7 +91,7 @@ class LegacyBookingCreationService
         foreach ($guests as $guest) {
             if (! is_array($guest)
                 || trim((string) ($guest['first_name'] ?? '')) === ''
-                || trim((string) ($guest['last_name'] ?? ''))) {
+                || trim((string) ($guest['last_name'] ?? '')) === '') {
                 throw new InvalidArgumentException('Every traveller must have a first and last name.');
             }
         }
