@@ -161,7 +161,10 @@ class ManagedHotelReservationTest extends TestCase
             $issued['quote_token'],
             $customer,
             $this->contact(),
-            [['first_name' => 'Asha', 'last_name' => 'Mushi']],
+            [
+                ['first_name' => 'Asha', 'last_name' => 'Mushi'],
+                ['first_name' => 'Juma', 'last_name' => 'Mushi'],
+            ],
         );
 
         $this->assertSame('pending', $booking->booking_status);
