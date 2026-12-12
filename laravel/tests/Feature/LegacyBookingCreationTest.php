@@ -261,7 +261,7 @@ class LegacyBookingCreationTest extends TestCase
                 ])['quote_token'];
             } elseif ($module === 'cars') {
                 $quote = app(\App\Services\LegacyManualQuoteService::class)->quoteCar($customer, [
-                    'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+                    'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
                     'adults' => 1, 'childs' => 0, 'currency' => 'USD',
                 ])['quote_token'];
             } else {
@@ -317,11 +317,13 @@ class LegacyBookingCreationTest extends TestCase
         $this->assertSame(247.5, $tour['quote']['price_markup']);
 
         $car = $quotes->quoteCar($customer, [
-            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
             'adults' => 1, 'childs' => 1, 'currency' => 'EUR',
         ]);
         $this->assertSame(72.0, $car['quote']['actual_price']);
         $this->assertSame(82.8, $car['quote']['price_markup']);
+        $this->assertSame(2, $car['quote']['rental_days']);
+        $this->assertSame('2027-01-12', $car['quote']['return_date']);
     }
 
     public function test_tour_quote_is_rejected_when_catalog_price_changes_before_booking(): void
@@ -359,7 +361,7 @@ class LegacyBookingCreationTest extends TestCase
             ->assertJsonPath('summary.actual_price', 100);
 
         $car = $this->postJson(route('customer.quotes.cars'), [
-            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
             'adults' => 1, 'childs' => 0, 'currency' => 'USD',
             'price' => 1,
         ]);
@@ -375,7 +377,7 @@ class LegacyBookingCreationTest extends TestCase
         ])->assertUnauthorized();
 
         $this->postJson(route('customer.quotes.cars'), [
-            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
             'adults' => 1, 'currency' => 'USD',
         ])->assertUnauthorized();
     }
