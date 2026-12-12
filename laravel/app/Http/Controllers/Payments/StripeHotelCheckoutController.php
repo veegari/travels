@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class StripeHotelCheckoutController extends \App\Http\Controllers\Controller
+class StripeHotelCheckoutController extends \Illuminate\Routing\Controller
 {
     public function __invoke(Request $request, string $reference): RedirectResponse
     {
