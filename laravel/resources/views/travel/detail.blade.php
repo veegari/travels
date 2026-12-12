@@ -90,12 +90,11 @@
                                 <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
                                 <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
                             </div>
-                            <h3>Lead traveller</h3>
-                            <div class="detail-form-grid">
-                                <label>Traveller first name<input name="guests[0][first_name]" required></label>
-                                <label>Traveller last name<input name="guests[0][last_name]" required></label>
-                            </div>
-                            <button type="submit" class="results-primary">Continue to booking</button>
+                            <h3>Traveller information</h3>
+                            <p class="detail-form-help">Enter the full names of everyone included in this quote.</p>
+                            <div class="detail-form-grid detail-guest-fields" data-guest-fields></div>
+                            <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
+                            <button type="submit" class="results-primary">Review booking</button>
                         </form>
                     @else
                         <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
@@ -129,12 +128,18 @@
                                 <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
                                 <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
                             </div>
-                            <h3>Lead traveller</h3>
+                            <h3>Driver / lead traveller</h3>
+                            <div class="detail-form-grid detail-guest-fields" data-guest-fields></div>
+                            <h3>Pickup and return preferences</h3>
+                            <p class="detail-form-help">These are requested preferences only. The rental provider must confirm them separately.</p>
                             <div class="detail-form-grid">
-                                <label>Traveller first name<input name="guests[0][first_name]" required></label>
-                                <label>Traveller last name<input name="guests[0][last_name]" required></label>
+                                <label>Pickup location<input name="booking_details[pickup_location]" value="{{ $item->airport_code }}" maxlength="255" required></label>
+                                <label>Pickup time<input type="time" name="booking_details[pickup_time]" required></label>
+                                <label>Return location<input name="booking_details[return_location]" value="{{ $item->airport_code }}" maxlength="255" required></label>
+                                <label>Return time<input type="time" name="booking_details[return_time]" required></label>
                             </div>
-                            <button type="submit" class="results-primary">Continue to booking</button>
+                            <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
+                            <button type="submit" class="results-primary">Review booking</button>
                         </form>
                     @else
                         <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
@@ -169,12 +174,9 @@
                                     <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
                                     <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
                                 </div>
-                                <h3>Lead guest</h3>
-                                <div class="detail-form-grid">
-                                    <label>Guest first name<input name="guests[0][first_name]" required></label>
-                                    <label>Guest last name<input name="guests[0][last_name]" required></label>
-                                </div>
-                                <button type="submit" class="results-primary">Reserve room</button>
+                                <h3>Guest information</h3>
+                                <div class="detail-form-grid detail-guest-fields" data-guest-fields></div>
+                                <button type="submit" class="results-primary">Review reservation</button>
                             </form>
                         @else
                             <div class="results-notice"><strong>Online room rates unavailable</strong><p>This property has no managed room categories configured for online reservations. Please contact our team before making travel arrangements.</p></div>
@@ -191,6 +193,50 @@
 
 @push('scripts')
 <script>
+document.querySelectorAll('.detail-booking-form').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        if (form.dataset.reviewConfirmed === 'yes') return;
+        event.preventDefault();
+        const summary = JSON.parse(form.dataset.quoteSummary || '{}');
+        const existing = form.querySelector('[data-booking-review]');
+        if (existing) existing.remove();
+        const review = document.createElement('section');
+        review.dataset.bookingReview = 'yes';
+        review.className = 'detail-booking-review';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Review your booking';
+        const list = document.createElement('dl');
+        const rows = [
+            ['Service', summary.item_name || '{{ addslashes($item->name) }}'],
+            ['Travellers', String(Number(summary.adults || 0) + Number(summary.children || 0) + Number(summary.infants || 0))],
+            ['Dates', summary.pickup_date ? summary.pickup_date + ' – ' + summary.return_date : (summary.date || summary.checkin || 'As quoted')],
+            ['Total', (summary.currency || '') + ' ' + Number(summary.price_markup || 0).toFixed(2)],
+        ];
+        rows.forEach(([term, value]) => {
+            const dt = document.createElement('dt'); dt.textContent = term;
+            const dd = document.createElement('dd'); dd.textContent = value;
+            list.append(dt, dd);
+        });
+        const note = document.createElement('p');
+        note.textContent = 'This submits a booking request. Payment and final supplier confirmation are separate steps.';
+        const confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'results-primary';
+        confirm.textContent = 'Confirm and submit booking';
+        confirm.addEventListener('click', () => {
+            form.dataset.reviewConfirmed = 'yes';
+            form.requestSubmit();
+        });
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'detail-review-edit';
+        edit.textContent = 'Edit details';
+        edit.addEventListener('click', () => review.remove());
+        review.append(heading, list, note, confirm, edit);
+        form.append(review);
+        review.scrollIntoView({behavior: 'smooth', block: 'center'});
+    });
+});
 document.querySelectorAll('.detail-quote-form').forEach((form) => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -218,6 +264,33 @@ document.querySelectorAll('.detail-quote-form').forEach((form) => {
             output.dataset.quoteToken = data.quote || '';
             const bookingForm = form.parentElement.querySelector('.detail-booking-form');
             bookingForm.querySelector('[name="quote"]').value = data.quote || '';
+            bookingForm.dataset.quoteSummary = JSON.stringify(summary);
+            const guestFields = bookingForm.querySelector('[data-guest-fields]');
+            if (guestFields) {
+                const adults = Number(summary.adults || 1);
+                const children = Number(summary.children || 0);
+                const infants = Number(summary.infants || 0);
+                const count = Math.min(20, Math.max(1, adults + children + infants));
+                guestFields.replaceChildren();
+                for (let index = 0; index < count; index++) {
+                    const label = document.createElement('label');
+                    const name = document.createElement('input');
+                    const surname = document.createElement('input');
+                    const category = index < adults ? 'Adult' : (index < adults + children ? 'Child' : 'Infant');
+                    label.textContent = category + ' ' + (index + 1) + ' first name';
+                    name.name = 'guests[' + index + '][first_name]';
+                    name.required = true;
+                    name.maxLength = 100;
+                    const lastLabel = document.createElement('label');
+                    lastLabel.textContent = category + ' ' + (index + 1) + ' last name';
+                    surname.name = 'guests[' + index + '][last_name]';
+                    surname.required = true;
+                    surname.maxLength = 100;
+                    label.append(name);
+                    lastLabel.append(surname);
+                    guestFields.append(label, lastLabel);
+                }
+            }
             bookingForm.hidden = false;
             output.dataset.quoteSummary = JSON.stringify(summary);
         } catch (error) {
