@@ -205,6 +205,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'car_id' => ['required', 'integer', 'min:1'],
             'from_airport' => ['required', 'string', 'max:255'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['required', 'date_format:Y-m-d', 'after:date'],
             'adults' => ['required', 'integer', 'min:1', 'max:30'],
             'childs' => ['sometimes', 'integer', 'min:0', 'max:30'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
