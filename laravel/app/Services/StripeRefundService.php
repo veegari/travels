@@ -56,7 +56,7 @@ class StripeRefundService
                 throw new InvalidArgumentException('The saved booking amount or currency is invalid.');
             }
             $upperCurrency = strtoupper($currency);
-            $multiplier = in_array($upperCurrency, ['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','MGA','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'], true) ? 1 : (in_array($upperCurrency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : 100);
+            $multiplier = in_array($upperCurrency, ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','VND','VUV','XAF','XOF','XPF'], true) ? 1 : (in_array($upperCurrency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : 100);
             $minor = (int) round($amount * $multiplier);
             if (abs(($minor / $multiplier) - $amount) > 0.00001) {
                 throw new InvalidArgumentException('The booking amount cannot be represented in Stripe currency minor units.');
@@ -138,6 +138,20 @@ class StripeRefundService
             return false;
         }
 
+        $expectedCurrency = strtolower((string) $booking->currency_markup);
+        $eventCurrency = strtolower((string) ($refund['currency'] ?? ''));
+        $expectedAmount = (float) str_replace(',', '', (string) $booking->price_markup);
+        $eventAmount = $refund['amount'] ?? null;
+        if ($eventCurrency !== $expectedCurrency || ! is_numeric($eventAmount)
+            || (int) $eventAmount !== $this->toStripeMinorAmount($expectedAmount, strtoupper($expectedCurrency))) {
+            return false;
+        }
+
+        $existingRefundId = (string) ($data['stripe_refund_id'] ?? '');
+        if ($existingRefundId !== '' && $existingRefundId !== $refundId) {
+            return false;
+        }
+
         $status = match ($refund['status'] ?? '') {
             'succeeded' => 'succeeded',
             'failed', 'canceled' => 'failed',
@@ -180,6 +194,20 @@ class StripeRefundService
 
         $finalState = (string) ($this->data($booking)['refund_status'] ?? $state);
         return $this->result($module, $booking, $finalState);
+    }
+
+    private function toStripeMinorAmount(float $amount, string $currency): int
+    {
+        $zeroDecimal = [
+            'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
+            'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+        ];
+        $threeDecimal = ['BHD', 'JOD', 'KWD', 'OMR', 'TND'];
+        $multiplier = in_array($currency, $zeroDecimal, true)
+            ? 1
+            : (in_array($currency, $threeDecimal, true) ? 1000 : 100);
+
+        return (int) round($amount * $multiplier);
     }
 
     private function model(string $module): string
