@@ -437,7 +437,7 @@ class LegacyManualQuoteService
         ];
 
         $record = [
-            'flight_type' => 'one_way',
+            'flight_type' => 'oneway',
             'price_original' => $actual,
             'price_markup' => $total,
             'actual_price' => $actual,
