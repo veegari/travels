@@ -86,6 +86,24 @@ class BookingStatusManagementTest extends TestCase
             ->assertSee('/bookings/cars/CAR-UNPAID/pay/stripe');
     }
 
+    public function test_managed_hotel_booking_does_not_show_external_stripe_checkout(): void
+    {
+        $this->insertBooking('hotels_bookings', 'HT-MANAGED', 'customer-1', 'unpaid', 'pending', [
+            'source' => 'hotel_twc_managed_inventory',
+            'managed_inventory' => true,
+        ]);
+        \\Illuminate\\Support\\Facades\\DB::table('hotels_bookings')
+            ->where('booking_ref_no', 'HT-MANAGED')
+            ->update(['supplier' => 'hotels']);
+
+        $this->actingAs($this->user('Customer', 'customer-1'));
+
+        $this->get('/bookings/hotels/HT-MANAGED')
+            ->assertOk()
+            ->assertSee('existing managed-inventory process')
+            ->assertDontSee('Pay securely with Stripe');
+    }
+
     public function test_customer_cannot_open_admin_booking_management(): void
     {
         $this->actingAs($this->user('Customer', 'customer-1'));
