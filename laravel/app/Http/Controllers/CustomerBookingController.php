@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FlightBooking;
 use App\Repositories\LegacyBookingRepository;
+use App\Services\HotelSuppliers\HotelSupplierQuoteService;
 use App\Services\LegacyBookingCreationService;
 use App\Services\LegacyManualQuoteService;
 use Illuminate\Support\Facades\Auth;
