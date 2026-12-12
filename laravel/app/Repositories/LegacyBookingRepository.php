@@ -101,6 +101,16 @@ class LegacyBookingRepository
                     return ($data['supplier_booking_status'] ?? 'not_recorded') === $filters['supplier_booking_status'];
                 });
             })
+            ->when(! empty($filters['cancellation_status']), function (Collection $items) use ($filters): Collection {
+                return $items->filter(fn (LegacyBooking $booking): bool =>
+                    ($this->decodeBookingData($booking->booking_data ?? null)['cancellation_status'] ?? 'not_requested') === $filters['cancellation_status']
+                );
+            })
+            ->when(! empty($filters['refund_status']), function (Collection $items) use ($filters): Collection {
+                return $items->filter(fn (LegacyBooking $booking): bool =>
+                    ($this->decodeBookingData($booking->booking_data ?? null)['refund_status'] ?? 'not_requested') === $filters['refund_status']
+                );
+            })
             ->sortByDesc(fn (LegacyBooking $booking) => [
                 $booking->booking_date,
                 $booking->getKey(),
