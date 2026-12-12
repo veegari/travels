@@ -318,9 +318,25 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         return view('customer.wallet', ['user' => Auth::user()]);
     }
 
-    public function dashboard(): View
+    public function dashboard(LegacyBookingRepository $bookingsRepository): View
     {
-        return view('customer.dashboard');
+        $user = Auth::user();
+        $bookings = $bookingsRepository->forCustomer((string) $user->user_id);
+
+        $summary = [
+            'currency' => $user->currency_id ?: '—',
+            'balance' => (float) ($user->balance ?? 0),
+            'total_bookings' => $bookings->count(),
+            'pending_payments' => $bookings->filter(fn ($booking): bool => in_array(
+                strtolower((string) ($booking->payment_status ?? '')),
+                ['pending', 'unpaid', 'initiated'],
+                true
+            ))->count(),
+        ];
+
+        $recentBookings = $bookings->take(5);
+
+        return view('customer.dashboard', compact('summary', 'recentBookings'));
     }
 
     public function logout(Request $request): RedirectResponse
