@@ -92,7 +92,7 @@ class BookingStatusManagementTest extends TestCase
             'source' => 'hotel_twc_managed_inventory',
             'managed_inventory' => true,
         ]);
-        \\Illuminate\\Support\\Facades\\DB::table('hotels_bookings')
+        \Illuminate\Support\Facades\DB::table('hotels_bookings')
             ->where('booking_ref_no', 'HT-MANAGED')
             ->update(['supplier' => 'hotels']);
 
