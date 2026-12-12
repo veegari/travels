@@ -31,6 +31,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
             'password' => ['required', 'string'],
         ]);
 
+        $credentials['email'] = mb_strtolower(trim($credentials['email']));
         $credentials['user_type'] = 'Customer';
 
         if (! Auth::attempt($credentials, false)) {
@@ -60,8 +61,8 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:250'],
             'last_name' => ['required', 'string', 'max:250'],
-            'phone_country_code' => ['required', 'integer'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone_country_code' => ['required', 'integer', 'exists:countries,id'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+() .-]+$/'],
             'user_email' => ['required', 'email', 'max:250'],
             'password' => ['required', 'string', 'min:8', 'max:128'],
         ]);
