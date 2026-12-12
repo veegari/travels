@@ -60,3 +60,6 @@ The customer account foundation now includes:
 Before testing email delivery, configure MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, and MAIL_FROM_ADDRESS in the Laravel Cloud environment. Optional Google reCAPTCHA v2 settings are RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY; server-side verification is enabled only when both are configured.
 
 The password reset migration is not deployed or executed. The new customer account routes must be tested against a staging copy of the legacy database before production cutover.
+
+
+The customer-facing account pages now share a responsive Umepata/PHPTravel-style layout (Bootstrap 5, Inter typography, dark navy and gold accents). The activation flow includes a throttled resend endpoint. CI feature coverage includes screen rendering, registration, activation, resend activation, legacy-password login and upgrade, password recovery, profile updates, booking isolation, dashboard totals, and wallet balance display.
