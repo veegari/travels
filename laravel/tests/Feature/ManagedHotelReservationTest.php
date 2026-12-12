@@ -138,6 +138,17 @@ class ManagedHotelReservationTest extends TestCase
             $table->timestamp('created_at')->useCurrent();
         });
 
+        Schema::create('hotel_room_blocked_dates', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->integer('hotel_id');
+            $table->integer('room_id');
+            $table->date('blocked_date');
+            $table->string('reason')->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->unique(['room_id', 'blocked_date']);
+        });
+
         Schema::create('hotels_bookings', function (Blueprint $table): void {
             $table->increments('booking_id');
             foreach (['booking_ref_no','module_type','booking_date','booking_status','payment_status','user_id','price_original','price_markup','currency_original','currency_markup','supplier','hotel_id','hotel_name','hotel_phone','hotel_email','hotel_website','hotel_address','stars','location','location_cords','hotel_img','checkin','checkout','booking_nights','adults','childs','child_ages','first_name','last_name','email','address','phone_country_code','phone','phone_e164','country','nationality','vat','tax','gst'] as $column) {
@@ -194,6 +205,20 @@ class ManagedHotelReservationTest extends TestCase
             ['first_name' => 'Asha', 'last_name' => 'Mushi'],
             ['first_name' => 'Juma', 'last_name' => 'Mushi'],
         ]);
+    }
+
+    public function test_managed_hotel_quote_rejects_room_nights_blocked_by_admin(): void
+    {
+        DB::table('hotel_room_blocked_dates')->insert([
+            'hotel_id' => 5, 'room_id' => 12, 'blocked_date' => '2027-02-11', 'reason' => 'Maintenance',
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        app(ManagedHotelReservationService::class)->quote(
+            $this->customer(),
+            $this->request(),
+            app(BookingQuoteService::class),
+        );
     }
 
     private function customer(): LegacyUser
