@@ -322,12 +322,13 @@ class ManagedInventoryAdministrationTest extends TestCase
         ]);
 
         $this->post('/admin/inventory/hotels/5/rooms', [
-            'room_type_id' => 4, 'room_quantity' => 4, 'status' => '1',
+            'room_type_id' => 4, 'room_quantity' => 4, 'status' => '1', 'amenities' => [5],
         ])->assertRedirect();
         $this->assertDatabaseHas('hotels_rooms', [
             'hotel_id' => 5, 'room_type_id' => 4, 'room_quantity' => 4,
             'room_desc' => 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.',
         ]);
+        $this->assertDatabaseHas('rooms_amenties_fk', ['room_id' => 3, 'amenity_id' => 5]);
         $this->assertDatabaseHas('hotels_rooms', ['id' => 2, 'room_quantity' => 9, 'room_desc' => 'Legacy PHPTravel room record']);
     }
 
