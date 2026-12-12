@@ -27,7 +27,7 @@ class HotelSupplierBookingService
     {
         $this->assertVerifiedPayment($payment);
 
-        $booking = DB::transaction(function () use ($bookingReference, $payment): HotelBooking {
+        $decision = DB::transaction(function () use ($bookingReference, $payment): array {
             $booking = HotelBooking::query()
                 ->where('booking_ref_no', $bookingReference)
                 ->lockForUpdate()
@@ -49,47 +49,73 @@ class HotelSupplierBookingService
                     throw new InvalidArgumentException('This booking has already been paid using another transaction.');
                 }
 
-                if (in_array($state, ['confirmed', 'pending', 'processing', 'unknown'], true)) {
-                    return $booking;
-                }
-            } else {
-                if ((string) $booking->booking_status !== 'pending') {
-                    throw new InvalidArgumentException('Only pending hotel bookings can be paid.');
-                }
-
-                $this->assertPaymentMatchesBooking($booking, $payment);
-                $this->recordTransaction($booking, $payment);
-
-                $booking->payment_status = 'paid';
-                $booking->payment_gateway = (string) $payment['gateway'];
-                $booking->transaction_id = (string) $payment['transaction_id'];
-                $data['supplier_booking_status'] = 'processing';
-                $data['supplier_booking_attempt_key'] = (string) $booking->booking_ref_no;
-                $data['payment_confirmed_at'] = now()->toIso8601String();
-                $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
-                $booking->save();
+                return ['booking' => $booking, 'submit' => false, 'state' => $state];
             }
 
-            if ($state === 'failed') {
-                // A definitive provider rejection may be retried manually. The
-                // same stable key is reused, so an idempotent provider won't
-                // create a second reservation if it accepted the first attempt.
-                $data['supplier_booking_status'] = 'processing';
-                $data['supplier_booking_retry_at'] = now()->toIso8601String();
-                $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
-                $booking->save();
+            if ((string) $booking->booking_status !== 'pending') {
+                throw new InvalidArgumentException('Only pending hotel bookings can be paid.');
             }
 
-            return $booking;
+            $this->assertPaymentMatchesBooking($booking, $payment);
+            $this->recordTransaction($booking, $payment);
+
+            $booking->payment_status = 'paid';
+            $booking->payment_gateway = (string) $payment['gateway'];
+            $booking->transaction_id = (string) $payment['transaction_id'];
+            $data['supplier_booking_status'] = 'processing';
+            $data['supplier_booking_attempt_key'] = (string) $booking->booking_ref_no;
+            $data['supplier_booking_attempts'] = (int) ($data['supplier_booking_attempts'] ?? 0) + 1;
+            $data['payment_confirmed_at'] = now()->toIso8601String();
+            $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
+            $booking->save();
+
+            return ['booking' => $booking, 'submit' => true, 'state' => 'processing'];
         });
 
-        $data = $this->bookingData($booking);
-        $state = (string) ($data['supplier_booking_status'] ?? 'awaiting_payment');
-        if (in_array($state, ['confirmed', 'pending', 'processing', 'unknown'], true)) {
-            return $this->result($booking, $state);
+        if ($decision['submit']) {
+            return $this->submitToSupplier($decision['booking']);
         }
 
-        return $this->submitToSupplier($booking);
+        return $this->result($decision['booking'], $decision['state']);
+    }
+
+    /**
+     * Retry only a definitive supplier rejection. Unknown outcomes require
+     * provider reconciliation first; never blindly repeat a possibly accepted
+     * reservation. The same booking reference is always reused as the key.
+     */
+    public function retryFailedBooking(string $bookingReference): array
+    {
+        $decision = DB::transaction(function () use ($bookingReference): array {
+            $booking = HotelBooking::query()
+                ->where('booking_ref_no', $bookingReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $booking || (string) $booking->payment_status !== 'paid'
+                || (string) $booking->supplier === 'hotels' || $this->isManagedInventory($booking)) {
+                throw new InvalidArgumentException('A paid external hotel booking is required.');
+            }
+
+            $data = $this->bookingData($booking);
+            $state = (string) ($data['supplier_booking_status'] ?? '');
+            if ($state !== 'failed') {
+                return ['booking' => $booking, 'submit' => false, 'state' => $state ?: 'unknown'];
+            }
+
+            $data['supplier_booking_status'] = 'processing';
+            $data['supplier_booking_attempts'] = (int) ($data['supplier_booking_attempts'] ?? 0) + 1;
+            $data['supplier_booking_retry_at'] = now()->toIso8601String();
+            $data['supplier_booking_attempt_key'] = (string) $booking->booking_ref_no;
+            $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
+            $booking->save();
+
+            return ['booking' => $booking, 'submit' => true, 'state' => 'processing'];
+        });
+
+        return $decision['submit']
+            ? $this->submitToSupplier($decision['booking'])
+            : $this->result($decision['booking'], $decision['state']);
     }
 
     private function submitToSupplier(HotelBooking $booking): array
