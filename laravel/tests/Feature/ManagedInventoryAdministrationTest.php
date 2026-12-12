@@ -205,6 +205,96 @@ class ManagedInventoryAdministrationTest extends TestCase
             'price' => 80, 'currency' => 'USD', 'car_city' => 'Arusha', 'car_country' => 'Tanzania',
             'status' => '1', 'car_status' => 'Yes', 'featured' => '0',
         ]);
+
+        Schema::create('hotels_amenties_fk', function (Blueprint $table): void {
+            $table->integer('hotel_id');
+            $table->integer('amenity_id');
+            $table->primary(['hotel_id', 'amenity_id']);
+        });
+        Schema::create('tours_inclusions', function (Blueprint $table): void {
+            $table->integer('inclusions_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('tours_exclusions', function (Blueprint $table): void {
+            $table->integer('exclusions_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('tours_inclusions_rel', function (Blueprint $table): void {
+            $table->integer('tour_id');
+            $table->integer('inclusions_id');
+        });
+        Schema::create('tours_exclusions_rel', function (Blueprint $table): void {
+            $table->integer('tour_id');
+            $table->integer('exclusions_id');
+        });
+        Schema::create('hotels_images', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->string('img');
+            $table->string('source_url')->nullable();
+            $table->string('source_page')->nullable();
+            $table->string('hotel_id');
+            $table->dateTime('image_created_at');
+            $table->string('order')->nullable();
+        });
+        Schema::create('tours_images', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->string('img');
+            $table->string('tour_id');
+            $table->dateTime('image_created_at');
+            $table->string('order')->nullable();
+        });
+        Schema::create('car_images', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->integer('car_id');
+            $table->string('img');
+            $table->timestamp('image_created_at')->useCurrent();
+            $table->integer('sort_order')->default(0);
+        });
+        Schema::create('languages', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('status')->default('1');
+            $table->string('default')->default('0');
+            $table->string('name');
+            $table->string('type')->default('LTR');
+            $table->string('country_id');
+            $table->string('language_code', 2);
+        });
+        DB::table('languages')->insert(['id' => 1, 'status' => '1', 'default' => '0', 'name' => 'Swahili', 'type' => 'LTR', 'country_id' => 'TZ', 'language_code' => 'sw']);
+        Schema::create('hotels_translations', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->integer('hotel_id');
+            $table->string('name')->nullable();
+            $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
+            $table->integer('language_id')->default(0);
+        });
+        Schema::create('tours_translations', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->integer('tour_id');
+            $table->string('name')->nullable();
+            $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
+            $table->integer('language_id')->default(0);
+        });
+        Schema::create('cars_translations', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->integer('car_id');
+            $table->integer('language_id');
+            $table->string('name')->nullable();
+            $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
+            $table->unique(['car_id', 'language_id']);
+        });
+        Schema::create('hotel_room_blocked_dates', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->integer('hotel_id');
+            $table->integer('room_id');
+            $table->date('blocked_date');
+            $table->string('reason')->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->unique(['room_id', 'blocked_date']);
+        });
     }
 
     public function test_hotel_edit_preserves_legacy_fields_and_only_manages_marked_room_inventory(): void
