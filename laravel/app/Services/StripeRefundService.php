@@ -23,6 +23,11 @@ class StripeRefundService
 
     public function requestFullRefund(string $module, string $reference): array
     {
+        $secret = (string) config('services.stripe.secret', '');
+        if ($secret === '') {
+            throw new InvalidArgumentException('Stripe is not configured; no refund request was submitted.');
+        }
+
         $model = $this->model($module);
         $decision = DB::transaction(function () use ($model, $module, $reference): array {
             $booking = $model::query()->where('booking_ref_no', $reference)->lockForUpdate()->first();
@@ -79,11 +84,6 @@ class StripeRefundService
 
         if (! $decision['submit']) {
             return $this->result($module, $decision['booking'], $decision['state']);
-        }
-
-        $secret = (string) config('services.stripe.secret', '');
-        if ($secret === '') {
-            return $this->storeOutcome($module, $reference, 'failed', null, 'Stripe is not configured.');
         }
 
         try {
