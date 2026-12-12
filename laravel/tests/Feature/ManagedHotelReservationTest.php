@@ -167,8 +167,8 @@ class ManagedHotelReservationTest extends TestCase
         $this->assertSame('pending', $booking->booking_status);
         $this->assertSame('unpaid', $booking->payment_status);
         $this->assertSame('hotels', $booking->supplier);
-        $this->assertSame('160.00', $booking->price_original);
-        $this->assertSame('176.00', $booking->price_markup);
+        $this->assertSame('320.00', $booking->price_original);
+        $this->assertSame('352.00', $booking->price_markup);
         $this->assertSame('hotel_twc_managed_inventory', json_decode($booking->booking_data, true)['source']);
         $this->assertDatabaseHas('hotels_bookings', ['booking_id' => $booking->booking_id, 'hotel_id' => '5']);
     }
