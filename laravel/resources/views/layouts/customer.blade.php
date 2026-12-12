@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'My Account') — {{ config('app.name', 'PHPTravel') }}</title>
+    <title>@yield('title', 'My Account') — {{ config('app.name', 'Umepata') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@
 <body>
 <nav class="navbar navbar-expand-lg pt-navbar">
     <div class="container">
-        <a class="navbar-brand pt-brand d-flex align-items-center" href="{{ route('home') }}"><span class="pt-brand-mark">P</span><span>{{ config('app.name', 'PHPTravel') }}</span></a>
+        <a class="navbar-brand pt-brand d-flex align-items-center" href="{{ route('home') }}"><span class="pt-brand-mark">U</span><span>{{ config('app.name', 'Umepata') }}</span></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ptNav" aria-controls="ptNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="ptNav">
             <div class="ms-auto d-flex flex-column flex-lg-row align-items-lg-center gap-lg-2 py-3 py-lg-0">
@@ -67,7 +67,7 @@
 </div>
 @endif
 @yield('content')
-<footer class="pt-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>© {{ date('Y') }} {{ config('app.name', 'PHPTravel') }}</span><span>Secure customer account</span></div></footer>
+<footer class="pt-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}</span><span>Secure customer account</span></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
 </body>
