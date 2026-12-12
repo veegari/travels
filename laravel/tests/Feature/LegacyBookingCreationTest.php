@@ -17,6 +17,12 @@ class LegacyBookingCreationTest extends TestCase
     {
         parent::setUp();
 
+        Schema::create('countries', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('phonecode');
+        });
+        DB::table('countries')->insert(['id' => 1, 'phonecode' => '255']);
+
         foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $tableName) {
             Schema::create($tableName, function (Blueprint $table): void {
                 $table->increments('booking_id');
@@ -54,7 +60,7 @@ class LegacyBookingCreationTest extends TestCase
                 $table->string('email')->nullable();
                 $table->string('address')->nullable();
                 $table->string('phone_country_code')->nullable();
-                $table->string('phone')->nullable();
+                $table->string('phone')->nullable();\n                $table->string('phone_e164')->nullable();
                 $table->string('country')->nullable();
                 $table->string('stars')->nullable();
                 $table->string('hotel_img')->nullable();
