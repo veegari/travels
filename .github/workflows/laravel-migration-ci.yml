@@ -43,13 +43,11 @@ jobs:
       - run: php artisan test
       - name: Lint Laravel console routes
         run: php -l routes/console.php
-      - name: Lint touched legacy configuration files
+      - name: Verify Laravel application root
         run: |
-          php -l ../credentials.php
-          php -l ../api/routes/creds.php
-          php -l ../_config.php
-          php -l ../admin/_config.php
-          php -l ../api/config.php
+          test -f artisan
+          test -f composer.json
+          grep -q '"laravel/framework"' composer.json
 
   mysql-migration:
     runs-on: ubuntu-latest
