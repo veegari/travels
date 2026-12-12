@@ -105,6 +105,16 @@ class CancellationRefundManagementTest extends TestCase
         app(BookingCancellationService::class)->request('hotels', 'HT-MANAGED-CXL', 'customer-1', 'Need to cancel this stay.');
     }
 
+    public function test_missing_stripe_credentials_do_not_consume_refund_eligibility(): void
+    {
+        app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
+        app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
+        config(['services.stripe.secret' => null]);
+
+        $this->expectException(\\InvalidArgumentException::class);
+        app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
+    }
+
     public function test_full_stripe_refund_is_requested_only_after_confirmed_cancellation_and_marks_refunded_on_success(): void
     {
         app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
