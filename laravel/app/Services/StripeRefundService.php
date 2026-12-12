@@ -30,6 +30,9 @@ class StripeRefundService
                 throw new InvalidArgumentException('The booking could not be found.');
             }
             $data = $this->data($booking);
+            if ($module === 'hotels' && ((string) $booking->supplier === 'hotels' || ! empty($data['managed_inventory']) || ($data['source'] ?? null) === 'hotel_twc_managed_inventory')) {
+                throw new InvalidArgumentException('Managed hotel inventory refunds must follow the existing payment process.');
+            }
             if (($data['cancellation_status'] ?? '') !== 'confirmed') {
                 throw new InvalidArgumentException('A confirmed cancellation is required before refund.');
             }
