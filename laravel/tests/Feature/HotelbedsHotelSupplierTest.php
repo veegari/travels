@@ -41,7 +41,7 @@ class HotelbedsHotelSupplierTest extends TestCase
     public function test_availability_is_normalized_to_the_platform_hotel_quote_shape(): void
     {
         Http::fake([
-            'api-mtls.test.hotelbeds.com/hotel-api/1.0/hotels' => Http::response([
+            'https://api-mtls.test.hotelbeds.com/hotel-api/1.0/hotels' => Http::response([
                 'hotels' => ['hotels' => [[
                     'code' => 3424,
                     'name' => 'Test Hotel',
