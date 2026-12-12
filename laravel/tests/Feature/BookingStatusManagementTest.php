@@ -75,15 +75,17 @@ class BookingStatusManagementTest extends TestCase
             ->assertDontSee('Pay securely with Stripe');
     }
 
-    public function test_customer_can_see_payment_action_when_booking_is_unpaid_and_pending(): void
+    public function test_customer_sees_payment_coming_soon_notice_when_booking_is_unpaid_and_pending(): void
     {
         $this->insertBooking('cars_bookings', 'CAR-UNPAID', 'customer-1', 'unpaid', 'pending', []);
         $this->actingAs($this->user('Customer', 'customer-1'));
 
         $this->get('/bookings/cars/CAR-UNPAID')
             ->assertOk()
-            ->assertSee('Pay securely with Stripe')
-            ->assertSee('/bookings/cars/CAR-UNPAID/pay/stripe');
+            ->assertSee('Online payment is coming soon')
+            ->assertSee('Payment not confirmed')
+            ->assertDontSee('Pay securely with Stripe')
+            ->assertDontSee('/bookings/cars/CAR-UNPAID/pay/stripe');
     }
 
     public function test_managed_hotel_booking_does_not_show_external_stripe_checkout(): void
