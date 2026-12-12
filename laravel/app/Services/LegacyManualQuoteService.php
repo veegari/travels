@@ -69,7 +69,7 @@ class LegacyManualQuoteService
             }
         }
 
-        if ($module === 'flights') {
+        if (in_array($module, ['flights', 'cars'], true)) {
             foreach (['routes', 'booking_data'] as $field) {
                 if (json_encode($quote['record'][$field] ?? null) !== json_encode($fresh['record'][$field] ?? null)) {
                     throw new InvalidArgumentException('The selected flight details have changed. Please request a fresh quote.');
@@ -174,6 +174,11 @@ class LegacyManualQuoteService
     private function buildCar(array $input): array
     {
         $date = $this->date($input['date'] ?? null);
+        $returnDate = $this->date($input['return_date'] ?? $input['date'] ?? null);
+        if (! $returnDate->isAfter($date)) {
+            throw new InvalidArgumentException('The car return date must be after the pickup date.');
+        }
+        $rentalDays = (int) $date->diffInDays($returnDate);
         $adults = $this->count($input, 'adults', 1, 30);
         $children = $this->count($input, 'childs', 0, 30);
         $currency = $this->currency((string) ($input['currency'] ?? ''));
@@ -222,6 +227,10 @@ class LegacyManualQuoteService
                 'car_id' => (int) $car->id,
                 'pickup_location' => (string) $car->airport_code,
                 'date' => $date->toDateString(),
+                'pickup_date' => $date->toDateString(),
+                'return_date' => $returnDate->toDateString(),
+                'rental_days' => $rentalDays,
+                'price_basis' => 'catalogue_rate_total',
                 'source_currency' => $sourceCurrency->name,
                 'currency' => $currency->name,
                 'party' => ['adults' => $adults, 'children' => $children],
@@ -237,6 +246,10 @@ class LegacyManualQuoteService
             'markup_percentage' => $markup['percentage'],
             'adults' => $adults,
             'children' => $children,
+            'pickup_date' => $date->toDateString(),
+            'return_date' => $returnDate->toDateString(),
+            'rental_days' => $rentalDays,
+            'price_basis' => 'catalogue_rate_total',
         ]];
     }
 
