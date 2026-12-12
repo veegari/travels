@@ -36,6 +36,10 @@
                         <div class="col-sm-6"><div class="detail-label">Car pickup date</div><div class="detail-value">{{ $bookingData['pickup_date'] ?? $bookingData['date'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="detail-label">Car return date</div><div class="detail-value">{{ $bookingData['return_date'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="detail-label">Rental duration</div><div class="detail-value">{{ $bookingData['rental_days'] ?? '—' }} day(s)</div></div>
+                        @if (!empty($bookingData['rental_preferences']))
+                            <div class="col-sm-6"><div class="detail-label">Requested pickup</div><div class="detail-value">{{ $bookingData['rental_preferences']['pickup_location'] ?? '—' }} · {{ $bookingData['rental_preferences']['pickup_time'] ?? '—' }}</div></div>
+                            <div class="col-sm-6"><div class="detail-label">Requested return</div><div class="detail-value">{{ $bookingData['rental_preferences']['return_location'] ?? '—' }} · {{ $bookingData['rental_preferences']['return_time'] ?? '—' }}</div></div>
+                        @endif
                     @elseif ($module === 'hotels' && ($bookingData['managed_inventory'] ?? false))
                         <div class="col-sm-6"><div class="detail-label">Room category</div><div class="detail-value">{{ $bookingData['room_type'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="detail-label">Rooms reserved</div><div class="detail-value">{{ $bookingData['rooms'] ?? '—' }}</div></div>
