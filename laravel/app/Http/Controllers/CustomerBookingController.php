@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\FlightBooking;
 use App\Repositories\LegacyBookingRepository;
 use App\Services\LegacyBookingCreationService;
+use App\Services\LegacyManualQuoteService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
@@ -77,7 +79,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             ->with('status', 'Your booking request has been saved. Payment is not yet confirmed.');
     }
 
-}
 
     public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
     {
@@ -120,4 +121,4 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
         return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
     }
-
+}
