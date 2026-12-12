@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerBookingController;
+use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -39,6 +40,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/quotes/cars', [CustomerBookingController::class, 'quoteCar'])
         ->middleware('throttle:10,1')
         ->name('customer.quotes.cars');
+    Route::post('/bookings/hotels/{reference}/pay/stripe', StripeHotelCheckoutController::class)
+        ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.hotels.pay.stripe');
     Route::post('/bookings/hotels/{reference}/pay/stripe', StripeHotelCheckoutController::class)
         ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
