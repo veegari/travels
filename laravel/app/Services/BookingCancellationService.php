@@ -35,7 +35,7 @@ class BookingCancellationService
                 throw new InvalidArgumentException('Managed hotel inventory cancellation must be handled through its existing reservation process.');
             }
             $current = (string) ($data['cancellation_status'] ?? 'not_requested');
-            if (in_array($current, ['requested', 'pending_supplier', 'confirmed'], true)) {
+            if (in_array($current, ['requested', 'pending_supplier', 'confirmed', 'unknown'], true)) {
                 return $this->result($module, $booking, $data);
             }
             if (in_array((string) $booking->booking_status, ['cancelled', 'failed'], true)) {
