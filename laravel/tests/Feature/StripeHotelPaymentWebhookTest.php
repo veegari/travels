@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Services\\HotelSuppliers\\HotelSupplierBookingService;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\HotelSuppliers\HotelSupplierBookingService;
+use Illuminate\Support\Facades\Http;
 use Mockery;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class StripeHotelPaymentWebhookTest extends TestCase
 {
