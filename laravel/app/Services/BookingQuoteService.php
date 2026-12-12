@@ -37,10 +37,24 @@ class BookingQuoteService
     public function claim(string $token, string $module, string|int $userId): array
     {
         $quote = $this->resolve($token, $module, $userId);
-        $key = 'booking-quote-claimed:'.hash('sha256', $token);
+        $key = hash('sha256', $token);
 
-        if (! Cache::add($key, true, now()->addMinutes(30))) {
-            throw new InvalidArgumentException('This booking quote has already been used. Please request a fresh quote.');
+        try {
+            DB::transaction(function () use ($key): void {
+                DB::table('booking_quote_claims')->where('expires_at', '<=', now())->delete();
+                DB::table('booking_quote_claims')->insert([
+                    'token_hash' => $key,
+                    'expires_at' => now()->addMinutes(30),
+                    'created_at' => now(),
+                ]);
+            });
+        } catch (QueryException $exception) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? '');
+            if (in_array($sqlState, ['23000', '23505'], true)) {
+                throw new InvalidArgumentException('This booking quote has already been used. Please request a fresh quote.', previous: $exception);
+            }
+
+            throw $exception;
         }
 
         return $quote;
