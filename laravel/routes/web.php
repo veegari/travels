@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\ManagedInventoryController;
+use App\Http\Controllers\Admin\InventoryCreationController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
@@ -40,6 +41,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
     Route::patch('/customers/{userId}/status', [AdminCustomerController::class, 'updateStatus'])->where('userId', '[A-Za-z0-9._-]{1,64}')->middleware('throttle:10,1')->name('customers.status');
+    Route::get('/inventory/{module}/create', [InventoryCreationController::class, 'create'])->where('module', 'hotels|tours|cars')->name('inventory.create');
+    Route::post('/inventory/{module}', [InventoryCreationController::class, 'store'])->where('module', 'hotels|tours|cars')->name('inventory.store');
     Route::get('/inventory/{module}', [ManagedInventoryController::class, 'index'])->where('module', 'hotels|tours|cars')->name('inventory.index');
     Route::get('/inventory/{module}/{id}', [ManagedInventoryController::class, 'edit'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.edit');
     Route::put('/inventory/{module}/{id}', [ManagedInventoryController::class, 'update'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.update');
