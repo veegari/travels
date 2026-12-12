@@ -100,7 +100,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
-    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
+    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
