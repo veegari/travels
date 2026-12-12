@@ -61,6 +61,38 @@
                 @endif
             </section>
 
+            <section class="card-panel p-3 p-lg-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 fw-bold mb-0">Booking activity</h2>
+                    <span class="small muted">Latest 100 events</span>
+                </div>
+                @forelse ($auditEvents as $event)
+                    <div class="d-flex gap-3 py-3 border-bottom">
+                        <div class="small text-nowrap muted">{{ \Illuminate\Support\Carbon::parse($event->created_at)->format('d M Y, H:i:s') }}</div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">{{ $event->summary }}</div>
+                            <div class="small muted">
+                                {{ str_replace('.', ' · ', $event->event) }}
+                                @if ($event->from_status || $event->to_status)
+                                    · {{ $event->from_status ?: '—' }} → {{ $event->to_status ?: '—' }}
+                                @endif
+                                · {{ ucfirst($event->actor_type) }}{{ $event->actor_id ? ' #'.$event->actor_id : '' }}
+                            </div>
+                            @php($eventMetadata = is_string($event->metadata) ? json_decode($event->metadata, true) : (array) $event->metadata)
+                            @if (!empty($eventMetadata))
+                                <div class="small muted mt-1">
+                                    @foreach ($eventMetadata as $key => $value)
+                                        <span class="me-2">{{ ucfirst(str_replace('_', ' ', $key)) }}: {{ $value }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <p class="muted small mb-0">No audit events have been recorded for this booking yet. New payment and supplier lifecycle events will appear here.</p>
+                @endforelse
+            </section>
+
             <section class="card-panel p-3 p-lg-4">
                 <h2 class="h5 fw-bold mb-3">Supplier fulfilment</h2>
                 <div class="detail-label">Supplier booking status</div>
