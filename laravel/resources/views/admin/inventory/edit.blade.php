@@ -154,5 +154,78 @@
             </tbody></table></div>
         </section>
     @endif
+
+    @if($module === 'hotels')
+        <section class="card-panel p-3 p-lg-4 mt-4">
+            <h2 class="h5 fw-bold">Property amenities</h2>
+            <form method="POST" action="{{ route('admin.inventory.hotels.amenities.update', $item->id) }}">
+                @csrf @method('PUT')
+                <div class="row g-2 mb-3">
+                    @forelse($amenities as $amenity)
+                        <div class="col-md-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}" @checked(in_array((int)$amenity->id, $selectedAmenities, true))> <span class="form-check-label">{{ $amenity->name }}</span></label></div>
+                    @empty <p class="muted">No hotel amenities are configured in the legacy settings catalogue.</p> @endforelse
+                </div>
+                <div class="text-end"><button class="btn btn-primary">Save amenities</button></div>
+            </form>
+        </section>
+    @elseif($module === 'tours')
+        <section class="card-panel p-3 p-lg-4 mt-4">
+            <h2 class="h5 fw-bold">Tour inclusions and exclusions</h2>
+            <form method="POST" action="{{ route('admin.inventory.tours.lists.update', $item->id) }}">
+                @csrf @method('PUT')
+                <div class="row g-3">
+                    <div class="col-md-6"><h3 class="h6 fw-semibold">Included</h3>
+                        @foreach($inclusionOptions as $option)<label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="inclusions[]" value="{{ $option->inclusions_id }}" @checked(in_array((int)$option->inclusions_id, $selectedInclusions, true))> <span class="form-check-label">{{ $option->name }}</span></label>@endforeach
+                        <label class="form-label mt-2">Add a new inclusion</label><input class="form-control" name="new_inclusion" maxlength="255" placeholder="e.g. Park fees">
+                    </div>
+                    <div class="col-md-6"><h3 class="h6 fw-semibold">Not included</h3>
+                        @foreach($exclusionOptions as $option)<label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="exclusions[]" value="{{ $option->exclusions_id }}" @checked(in_array((int)$option->exclusions_id, $selectedExclusions, true))> <span class="form-check-label">{{ $option->name }}</span></label>@endforeach
+                        <label class="form-label mt-2">Add a new exclusion</label><input class="form-control" name="new_exclusion" maxlength="255" placeholder="e.g. International flights">
+                    </div>
+                </div>
+                <div class="text-end mt-3"><button class="btn btn-primary">Save inclusions and exclusions</button></div>
+            </form>
+        </section>
+    @endif
+
+    <section class="card-panel p-3 p-lg-4 mt-4">
+        <h2 class="h5 fw-bold">Image gallery</h2>
+        <p class="small muted">Upload up to 12 images per submission. The main listing image remains separate. Existing legacy gallery records are retained.</p>
+        <form method="POST" enctype="multipart/form-data" action="{{ route('admin.inventory.gallery.store', [$module, $item->id]) }}" class="row g-3 align-items-end mb-4">
+            @csrf
+            <div class="col-md-9"><label class="form-label">Choose gallery images</label><input class="form-control" type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required></div>
+            <div class="col-md-3"><button class="btn btn-primary w-100">Upload images</button></div>
+        </form>
+        <div class="row g-3">
+            @forelse($gallery as $image)
+                <div class="col-6 col-md-3">
+                    <img class="img-fluid rounded border" style="width:100%;height:150px;object-fit:cover" src="{{ str_starts_with((string)$image->img, 'inventory/') ? asset('storage/'.$image->img) : asset('uploads/'.$image->img) }}" alt="Gallery image">
+                    <form method="POST" action="{{ route('admin.inventory.gallery.destroy', [$module, $item->id, $image->id]) }}" class="mt-2" onsubmit="return confirm('Remove this gallery image?')">
+                        @csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger w-100">Remove image</button>
+                    </form>
+                </div>
+            @empty <p class="muted">No gallery images uploaded.</p> @endforelse
+        </div>
+    </section>
+
+    <section class="card-panel p-3 p-lg-4 mt-4">
+        <h2 class="h5 fw-bold">Translations</h2>
+        <p class="small muted">Translations are stored per enabled language. The storefront can display a translation with a matching two-letter language code, for example <code>?lang=sw</code>.</p>
+        @forelse($languages as $language)
+            @php($translation = $translations->firstWhere('language_id', $language->id))
+            <form method="POST" action="{{ route('admin.inventory.translations.store', [$module, $item->id]) }}" class="border-top py-3">
+                @csrf
+                <input type="hidden" name="language_id" value="{{ $language->id }}">
+                <h3 class="h6 fw-semibold">{{ $language->name }} ({{ $language->language_code }}) @if($language->default === '1')<span class="pill">Default</span>@endif</h3>
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Translated name</label><input class="form-control" name="name" maxlength="255" value="{{ $translation->name ?? '' }}"></div>
+                    <div class="col-md-6"><label class="form-label">Translated description</label><textarea class="form-control" name="desc" rows="3">{{ $translation->desc ?? '' }}</textarea></div>
+                    <div class="col-md-6"><label class="form-label">Translated policy</label><textarea class="form-control" name="policy" rows="3">{{ $translation->policy ?? '' }}</textarea></div>
+                </div>
+                <div class="text-end mt-2"><button class="btn btn-outline-dark btn-sm">Save {{ $language->name }}</button></div>
+            </form>
+        @empty <p class="muted">No enabled languages are configured.</p> @endforelse
+    </section>
+
 </div>
 @endsection
