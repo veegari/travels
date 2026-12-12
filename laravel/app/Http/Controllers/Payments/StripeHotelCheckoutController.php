@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Payments;
+namespace App\Http\Controllers\Payments;
 
-use App\\Models\\HotelBooking;
-use Illuminate\\Http\\Client\\ConnectionException;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Route;
-use Illuminate\\Http\\RedirectResponse;
-use Symfony\\Component\\HttpKernel\\Exception\\HttpException;
+use App\Models\HotelBooking;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class StripeHotelCheckoutController extends \\App\\Http\\Controllers\\Controller
+class StripeHotelCheckoutController extends \App\Http\Controllers\Controller
 {
     public function __invoke(Request $request, string $reference): RedirectResponse
     {
@@ -101,7 +101,7 @@ class StripeHotelCheckoutController extends \\App\\Http\\Controllers\\Controller
         }
 
         if (! $response->successful() || empty($response->json('id')) || empty($response->json('url'))) {
-            report(new \\RuntimeException('Stripe Checkout Session creation failed: HTTP '.$response->status()));
+            report(new \RuntimeException('Stripe Checkout Session creation failed: HTTP '.$response->status()));
 
             abort(502, 'Stripe could not start the payment session.');
         }
