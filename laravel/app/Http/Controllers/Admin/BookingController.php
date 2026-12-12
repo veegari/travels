@@ -124,7 +124,7 @@ class BookingController extends \Illuminate\Routing\Controller
         return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
     }
 
-    public function resolveCancellation(string $module, string $reference, Request $request, LegacyBookingRepository $bookings, BookingCancellationService $cancellations, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
+    public function resolveCancellation(string $module, string $reference, Request $request, LegacyBookingRepository $bookings, BookingCancellationService $cancellations, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         $booking = $bookings->findForAdmin($module, $reference);
@@ -146,7 +146,7 @@ class BookingController extends \Illuminate\Routing\Controller
             ->with('status', 'Cancellation status recorded: '.$result['cancellation_status'].'.');
     }
 
-    public function refundCancellation(string $module, string $reference, LegacyBookingRepository $bookings, StripeRefundService $refunds, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
+    public function refundCancellation(string $module, string $reference, LegacyBookingRepository $bookings, StripeRefundService $refunds, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         $booking = $bookings->findForAdmin($module, $reference);
