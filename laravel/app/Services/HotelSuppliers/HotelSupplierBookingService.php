@@ -136,7 +136,20 @@ class HotelSupplierBookingService
         }
 
         try {
-            $response = $this->suppliers->get($supplier)->book(
+            $adapter = $this->suppliers->get($supplier);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->storeOutcome($booking, [
+                'status' => 'failed',
+                'pnr' => null,
+                'raw_response' => null,
+                'error' => 'The configured hotel supplier adapter is unavailable; no supplier request was submitted.',
+            ]);
+        }
+
+        try {
+            $response = $adapter->book(
                 $nativePayload,
                 (string) $booking->booking_ref_no,
             );
@@ -241,9 +254,14 @@ class HotelSupplierBookingService
         }
 
         $transactionId = (string) $payment['transaction_id'];
-        if (Schema::hasColumn('transactions', 'trx_id')
-            && LegacyTransaction::query()->where('trx_id', $transactionId)->exists()) {
-            throw new InvalidArgumentException('This payment transaction has already been recorded.');
+        if (Schema::hasColumn('transactions', 'trx_id')) {
+            $existing = LegacyTransaction::query()->where('trx_id', $transactionId);
+            if (Schema::hasColumn('transactions', 'payment_gateway')) {
+                $existing->where('payment_gateway', (string) $payment['gateway']);
+            }
+            if ($existing->exists()) {
+                throw new InvalidArgumentException('This payment transaction has already been recorded.');
+            }
         }
 
         $attributes = [
