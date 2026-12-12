@@ -1,0 +1,111 @@
+<?php
+
+namespace App\\Http\\Controllers\\Webhooks;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Services\\HotelSuppliers\\HotelSupplierBookingService;
+use Illuminate\\Http\\Request;
+use Illuminate\\Http\\JsonResponse;
+use InvalidArgumentException;
+use Symfony\\Component\\HttpFoundation\\Response;
+
+class StripeWebhookController extends Controller
+{
+    public function __invoke(Request $request, HotelSupplierBookingService $bookings): JsonResponse
+    {
+        $payload = $request->getContent();
+        $signature = (string) $request->header('Stripe-Signature', '');
+        $secret = (string) config('services.stripe.webhook_secret', '');
+
+        if ($secret === '' || ! $this->validSignature($payload, $signature, $secret)) {
+            return response()->json(['message' => 'Invalid Stripe webhook signature.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $event = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\\JsonException) {
+            return response()->json(['message' => 'Invalid webhook payload.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $eventType = (string) ($event['type'] ?? '');
+        if (! in_array($eventType, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
+        $session = $event['data']['object'] ?? [];
+        if (! is_array($session) || ($session['object'] ?? '') !== 'checkout.session') {
+            return response()->json(['message' => 'Invalid Checkout Session event.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        // A completed Checkout Session can still be unpaid when delayed payment
+        // methods are enabled. Only paid sessions may trigger fulfilment.
+        if (($session['payment_status'] ?? '') !== 'paid') {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
+        $reference = (string) (
+            $session['metadata']['booking_reference']
+            ?? $session['metadata']['booking_ref_no']
+            ?? $session['client_reference_id']
+            ?? ''
+        );
+        $amountTotal = $session['amount_total'] ?? null;
+        $currency = strtoupper((string) ($session['currency'] ?? ''));
+        $transactionId = (string) ($session['payment_intent'] ?? $session['id'] ?? '');
+
+        if ($reference === '' || ! is_numeric($amountTotal) || $transactionId === '' || $currency === '') {
+            return response()->json(['message' => 'The paid Checkout Session is missing booking or payment details.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $result = $bookings->confirmPayment($reference, [
+                'verified' => true,
+                'gateway' => 'stripe',
+                'transaction_id' => $transactionId,
+                'amount' => $this->majorAmount((int) $amountTotal, $currency),
+                'currency' => $currency,
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            // 4xx responses stop Stripe retrying a permanently invalid mapping.
+            return response()->json(['message' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return response()->json(['received' => true, 'booking' => $result]);
+    }
+
+    private function validSignature(string $payload, string $header, string $secret): bool
+    {
+        $parts = [];
+        foreach (explode(',', $header) as $part) {
+            [$key, $value] = array_pad(explode('=', trim($part), 2), 2, '');
+            if ($key !== '' && $value !== '') {
+                $parts[$key][] = $value;
+            }
+        }
+
+        $timestamp = (int) ($parts['t'][0] ?? 0);
+        $tolerance = (int) config('services.stripe.webhook_tolerance', 300);
+        if ($timestamp <= 0 || abs(time() - $timestamp) > $tolerance) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+        foreach ($parts['v1'] ?? [] as $candidate) {
+            if (hash_equals($expected, $candidate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function majorAmount(int $minorAmount, string $currency): float
+    {
+        $zeroDecimal = [
+            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW',
+            'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+        ];
+
+        return $minorAmount / (in_array($currency, $zeroDecimal, true) ? 1 : 100);
+    }
+}
