@@ -235,12 +235,12 @@ class LegacyBookingCreationTest extends TestCase
         $creator = app(LegacyBookingCreationService::class);
         foreach ($records as $module => $record) {
             if ($module === 'tours') {
-                $quote = app(\\App\\Services\\LegacyManualQuoteService::class)->quoteTour($customer, [
+                $quote = app(\App\Services\LegacyManualQuoteService::class)->quoteTour($customer, [
                     'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'childs' => 0,
                     'infants' => 0, 'currency' => 'USD',
                 ])['quote_token'];
             } elseif ($module === 'cars') {
-                $quote = app(\\App\\Services\\LegacyManualQuoteService::class)->quoteCar($customer, [
+                $quote = app(\App\Services\LegacyManualQuoteService::class)->quoteCar($customer, [
                     'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
                     'adults' => 1, 'childs' => 0, 'currency' => 'USD',
                 ])['quote_token'];
@@ -266,6 +266,59 @@ class LegacyBookingCreationTest extends TestCase
                 'payment_status' => 'unpaid',
             ]);
         }
+    }
+
+
+    public function test_tour_and_car_quotes_use_current_catalog_prices_currency_rates_and_markup(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'quote-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+
+        DB::table('markups')->insert([
+            [
+                'type' => 'tours', 'module_id' => '3', 'user_id' => null, 'status' => '1',
+                'b2c_markup' => '10', 'user_markup' => null, 'location' => '1',
+                'from_date' => '2027-01-01', 'to_date' => '2027-12-31',
+            ],
+            [
+                'type' => 'cars', 'module_id' => '4', 'user_id' => null, 'status' => '1',
+                'b2c_markup' => '15', 'user_markup' => null, 'location' => 'Arusha',
+                'from_date' => '2027-01-01', 'to_date' => '2027-12-31',
+            ],
+        ]);
+
+        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $tour = $quotes->quoteTour($customer, [
+            'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 2, 'childs' => 1,
+            'infants' => 0, 'currency' => 'EUR',
+        ]);
+        $this->assertSame(225.0, $tour['quote']['actual_price']);
+        $this->assertSame(247.5, $tour['quote']['price_markup']);
+
+        $car = $quotes->quoteCar($customer, [
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'adults' => 1, 'childs' => 1, 'currency' => 'EUR',
+        ]);
+        $this->assertSame(72.0, $car['quote']['actual_price']);
+        $this->assertSame(82.8, $car['quote']['price_markup']);
+    }
+
+    public function test_tour_quote_is_rejected_when_catalog_price_changes_before_booking(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'quote-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $issued = $quotes->quoteTour($customer, [
+            'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'childs' => 0,
+            'infants' => 0, 'currency' => 'USD',
+        ]);
+        $payload = app(BookingQuoteService::class)->resolve($issued['quote_token'], 'tours', 'quote-customer');
+        DB::table('tours')->where('id', 7)->update(['tour_adult_price' => 125]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $quotes->revalidate('tours', $payload);
     }
 
     public function test_quote_cannot_be_replayed_for_another_customer_or_module(): void
