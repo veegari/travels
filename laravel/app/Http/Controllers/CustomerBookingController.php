@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\FlightBooking;
-use App\\Repositories\\LegacyBookingRepository;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\View\\View;
+use App\Models\FlightBooking;
+use App\Repositories\LegacyBookingRepository;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
-class CustomerBookingController extends \\Illuminate\\Routing\\Controller
+class CustomerBookingController extends \Illuminate\Routing\Controller
 {
     public function show(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
