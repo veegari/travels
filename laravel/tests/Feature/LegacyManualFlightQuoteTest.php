@@ -55,11 +55,20 @@ class LegacyManualFlightQuoteTest extends TestCase
             $table->string('refundable');
         });
         DB::table('flights')->insert([
-            'id' => 12, 'status' => '1', 'from_airport' => 'JRO', 'to_airport' => 'DAR',
-            'airline' => 'PW', 'adult_seat_price' => 100, 'child_seat_price' => 75,
-            'infant_seat_price' => 20, 'type' => 'economy', 'departure_time' => '09:00:00',
-            'arrival_time' => '10:15:00', 'duration' => '75', 'baggage' => '20kg',
-            'cabin_baggage' => '7kg', 'refundable' => '1',
+            [
+                'id' => 12, 'status' => '1', 'from_airport' => 'JRO', 'to_airport' => 'DAR',
+                'airline' => 'PW', 'adult_seat_price' => 100, 'child_seat_price' => 75,
+                'infant_seat_price' => 20, 'type' => 'economy', 'departure_time' => '09:00:00',
+                'arrival_time' => '10:15:00', 'duration' => '75', 'baggage' => '20kg',
+                'cabin_baggage' => '7kg', 'refundable' => '1',
+            ],
+            [
+                'id' => 13, 'status' => '1', 'from_airport' => 'DAR', 'to_airport' => 'JRO',
+                'airline' => 'PW', 'adult_seat_price' => 150, 'child_seat_price' => 110,
+                'infant_seat_price' => 30, 'type' => 'economy', 'departure_time' => '14:00:00',
+                'arrival_time' => '15:15:00', 'duration' => '75', 'baggage' => '20kg',
+                'cabin_baggage' => '7kg', 'refundable' => '1',
+            ],
         ]);
 
         Schema::create('flights_airports', function (Blueprint $table): void {
@@ -98,8 +107,14 @@ class LegacyManualFlightQuoteTest extends TestCase
             $table->date('to_date')->nullable();
         });
         DB::table('markups')->insert([
-            'type' => 'flights', 'module_id' => '5', 'origin' => '1', 'destination' => '2',
-            'status' => '1', 'b2c_markup' => '10',
+            [
+                'type' => 'flights', 'module_id' => '5', 'origin' => '1', 'destination' => '2',
+                'status' => '1', 'b2c_markup' => '10',
+            ],
+            [
+                'type' => 'flights', 'module_id' => '5', 'origin' => '2', 'destination' => '1',
+                'status' => '1', 'b2c_markup' => '20',
+            ],
         ]);
     }
 
@@ -168,4 +183,71 @@ class LegacyManualFlightQuoteTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $quotes->quoteFlight($customer, $input);
     }
+    public function test_manual_round_trip_quote_prices_and_snapshots_both_legs_independently(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'flight-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+        $departure = now()->addDays(2)->toDateString();
+        $return = now()->addDays(7)->toDateString();
+
+        $result = app(LegacyManualQuoteService::class)->quoteFlight($customer, [
+            'flight_id' => 12, 'return_flight_id' => 13,
+            'origin' => 'JRO', 'destination' => 'DAR',
+            'departure_date' => $departure, 'return_date' => $return,
+            'trip_type' => 'round', 'adults' => 1, 'childs' => 0, 'infants' => 0,
+            'currency' => 'USD', 'class_type' => 'economy',
+        ]);
+
+        $this->assertSame(250.0, $result['quote']['actual_price']);
+        $this->assertSame(290.0, $result['quote']['price_markup']);
+        $payload = app(BookingQuoteService::class)->resolve($result['quote_token'], 'flights', 'flight-customer');
+        $this->assertSame('round', $payload['record']['flight_type']);
+        $this->assertSame([12, 13], $payload['record']['booking_data']['flight_ids']);
+        $this->assertSame($departure, $payload['record']['routes']['segments'][0]['departure_date']);
+        $this->assertSame('JRO', $payload['record']['routes']['segments'][0]['origin']);
+        $this->assertSame($return, $payload['record']['routes']['segments'][1]['departure_date']);
+        $this->assertSame('DAR', $payload['record']['routes']['segments'][1]['origin']);
+        $this->assertSame(10.0, $payload['record']['booking_data']['legs']['outbound']['markup_percentage']);
+        $this->assertSame(20.0, $payload['record']['booking_data']['legs']['return']['markup_percentage']);
+    }
+
+    public function test_round_trip_quote_rejects_a_return_flight_on_the_wrong_route(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'flight-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        app(LegacyManualQuoteService::class)->quoteFlight($customer, [
+            'flight_id' => 12, 'return_flight_id' => 12,
+            'origin' => 'JRO', 'destination' => 'DAR',
+            'departure_date' => now()->addDays(2)->toDateString(),
+            'return_date' => now()->addDays(7)->toDateString(),
+            'trip_type' => 'round', 'adults' => 1, 'currency' => 'USD',
+            'class_type' => 'economy',
+        ]);
+    }
+
+    public function test_round_trip_quote_is_rejected_if_return_fare_changes_before_revalidation(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'flight-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+        $quotes = app(LegacyManualQuoteService::class);
+        $result = $quotes->quoteFlight($customer, [
+            'flight_id' => 12, 'return_flight_id' => 13,
+            'origin' => 'JRO', 'destination' => 'DAR',
+            'departure_date' => now()->addDays(2)->toDateString(),
+            'return_date' => now()->addDays(7)->toDateString(),
+            'trip_type' => 'round', 'adults' => 1, 'currency' => 'USD',
+            'class_type' => 'economy',
+        ]);
+        $payload = app(BookingQuoteService::class)->resolve($result['quote_token'], 'flights', 'flight-customer');
+        DB::table('flights')->where('id', 13)->update(['adult_seat_price' => 175]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $quotes->revalidate('flights', $payload);
+    }
+
 }
