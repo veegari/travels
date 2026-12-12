@@ -35,6 +35,7 @@ Route::middleware('guest')->group(function (): void {
 
 Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountController::class, 'activate'])
     ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])
+    ->middleware('throttle:10,1')
     ->name('customer.activation');
 
 Route::middleware('auth')->group(function (): void {
