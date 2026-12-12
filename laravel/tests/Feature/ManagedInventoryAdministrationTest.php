@@ -246,9 +246,19 @@ class ManagedInventoryAdministrationTest extends TestCase
             'currency' => 'USD', 'rate_unit' => 'Per person per night', 'notes' => 'Test rate',
         ])->assertRedirect();
 
+        $rateId = DB::table('hotel_contract_rates')->where('hotel_id', 5)->value('id');
         $this->assertDatabaseHas('hotel_contract_rates', [
             'contract_id' => 8, 'hotel_id' => 5, 'rate_label' => 'Double sharing', 'rate_amount' => '95.00',
         ]);
+
+        $this->put('/admin/inventory/hotels/5/rates/'.$rateId, [
+            'season_name' => 'Low season', 'period_label' => '01 Jan - 31 Dec',
+            'rate_label' => 'Double sharing', 'rate_amount' => '90.00',
+            'currency' => 'USD', 'rate_unit' => 'Per person per night', 'notes' => 'Revised rate',
+        ])->assertRedirect();
+        $this->put('/admin/inventory/hotel-contracts/8', ['status' => 'expired'])->assertRedirect();
+        $this->assertDatabaseHas('hotel_contract_rates', ['id' => $rateId, 'rate_amount' => '90.00', 'season_name' => 'Low season']);
+        $this->assertDatabaseHas('hotel_rate_contracts', ['id' => 8, 'status' => 'expired']);
     }
 
     public function test_hotel_rate_contract_can_be_created_without_touching_existing_contracts(): void
