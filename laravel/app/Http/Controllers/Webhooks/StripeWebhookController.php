@@ -16,6 +16,7 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
         Request $request,
         HotelSupplierBookingService $hotelBookings,
         ModuleSupplierBookingService $moduleBookings,
+        StripeRefundService $refunds,
     ): JsonResponse
     {
         $payload = $request->getContent();
@@ -33,6 +34,13 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
         }
 
         $eventType = (string) ($event['type'] ?? '');
+        if ($eventType === 'refund.updated') {
+            $refund = $event['data']['object'] ?? [];
+            if (is_array($refund)) {
+                $refunds->applyVerifiedRefundEvent($refund);
+            }
+            return response()->json(['received' => true]);
+        }
         if (! in_array($eventType, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
             return response()->json(['received' => true, 'ignored' => true]);
         }
