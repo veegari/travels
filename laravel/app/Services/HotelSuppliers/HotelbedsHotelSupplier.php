@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Services\\HotelSuppliers;
+namespace App\Services\HotelSuppliers;
 
-use Illuminate\\Http\\Client\\PendingRequest;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
 
-class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
+class HotelbedsHotelSupplier implements \App\Contracts\HotelSupplier
 {
     public function details(array $criteria): array
     {
@@ -210,7 +210,7 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
             ->timeout((int) ($config['timeout'] ?? 30));
     }
 
-    private function decode(\\Illuminate\\Http\\Client\\Response $response): array
+    private function decode(\Illuminate\Http\Client\Response $response): array
     {
         if (! $response->successful()) {
             if ($response->status() >= 500 || $response->status() === 429) {
