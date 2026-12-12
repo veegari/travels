@@ -35,6 +35,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
         ->name('bookings.retry-supplier');
+    Route::post('/bookings/{module}/{reference}/resolve-cancellation', [AdminBookingController::class, 'resolveCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.resolve-cancellation');
+    Route::post('/bookings/{module}/{reference}/refund-cancellation', [AdminBookingController::class, 'refundCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:3,1')
+        ->name('bookings.refund-cancellation');
     Route::post('/bookings/{module}/{reference}/reconcile-supplier', SupplierReconciliationController::class)
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
@@ -66,6 +74,10 @@ Route::middleware('auth')->group(function (): void {
         ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
         ->name('customer.bookings.hotels.pay.stripe');
+    Route::post('/bookings/{module}/{reference}/request-cancellation', [CustomerBookingController::class, 'requestCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:3,1')
+        ->name('customer.bookings.request-cancellation');
     Route::post('/bookings/{module}', [CustomerBookingController::class, 'store'])
         ->where(['module' => 'flights|hotels|tours|cars'])
         ->middleware('throttle:5,1')
