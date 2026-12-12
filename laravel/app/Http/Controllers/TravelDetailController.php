@@ -61,7 +61,7 @@ class TravelDetailController extends \Illuminate\Routing\Controller
         $tour->exclusions = DB::table('tours_exclusions_rel')
             ->join('tours_exclusions', 'tours_exclusions.exclusions_id', '=', 'tours_exclusions_rel.exclusions_id')
             ->where('tours_exclusions_rel.tour_id', $id)->pluck('tours_exclusions.name');
-        $tour->itinerary = DB::table('tours_itinerary')->where('tour_id', $id)->orderBy('itinerary')->pluck('itinerary');
+        $tour->itinerary = DB::table('tours_itinerary')->where('tour_id', $id)->orderBy('id')->pluck('itinerary');
 
         return $tour;
     }
