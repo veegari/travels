@@ -2,7 +2,7 @@
 
 This is the Laravel application for the Umepata travel platform. Laravel is the application runtime; the former PHPTravel codebase at the repository root is retained only as migration reference and is not part of this application's runtime.
 
-- Framework: Laravel 13
+- Framework: Laravel 12
 - PHP: 8.4+
 - Database: MySQL, configured to accept Laravel Cloud's \`DATABASE_URL\` or standard \`DB_*\` variables.
 - Timezone default: Africa/Dar_es_Salaam
