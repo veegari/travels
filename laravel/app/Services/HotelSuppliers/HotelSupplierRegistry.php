@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\HotelSuppliers;
+namespace App\Services\HotelSuppliers;
 
-use App\\Contracts\\HotelSupplier;
+use App\Contracts\HotelSupplier;
 use InvalidArgumentException;
 use LogicException;
 
