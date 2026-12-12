@@ -36,6 +36,9 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
         if (! is_array($session) || ($session['object'] ?? '') !== 'checkout.session') {
             return response()->json(['message' => 'Invalid Checkout Session event.'], Response::HTTP_BAD_REQUEST);
         }
+        if (($session['mode'] ?? '') !== 'payment') {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
 
         // A completed Checkout Session can still be unpaid when delayed payment
         // methods are enabled. Only paid sessions may trigger fulfilment.
