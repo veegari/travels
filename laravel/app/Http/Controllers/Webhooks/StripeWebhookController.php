@@ -102,10 +102,13 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
     private function majorAmount(int $minorAmount, string $currency): float
     {
         $zeroDecimal = [
-            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW',
-            'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+            'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
+            'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
         ];
+        $multiplier = in_array($currency, $zeroDecimal, true)
+            ? 1
+            : (in_array($currency, ['BHD', 'JOD', 'KWD', 'OMR', 'TND'], true) ? 1000 : 100);
 
-        return $minorAmount / (in_array($currency, $zeroDecimal, true) ? 1 : 100);
+        return $minorAmount / $multiplier;
     }
 }
