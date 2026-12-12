@@ -172,7 +172,8 @@ class StripeRefundService
             return $booking;
         });
 
-        return $this->result($module, $booking, $state);
+        $finalState = (string) ($this->data($booking)['refund_status'] ?? $state);
+        return $this->result($module, $booking, $finalState);
     }
 
     private function model(string $module): string
