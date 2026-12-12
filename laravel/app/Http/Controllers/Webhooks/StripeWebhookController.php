@@ -38,8 +38,18 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
         $eventType = (string) ($event['type'] ?? '');
         if ($eventType === 'refund.updated') {
             $refund = $event['data']['object'] ?? [];
-            if (is_array($refund)) {
-                $refunds->applyVerifiedRefundEvent($refund);
+            if (is_array($refund) && $refunds->applyVerifiedRefundEvent($refund)) {
+                $status = (string) ($refund['status'] ?? 'processing');
+                if (in_array($status, ['succeeded', 'failed', 'canceled'], true)) {
+                    $module = strtolower((string) ($refund['metadata']['module'] ?? ''));
+                    $reference = (string) ($refund['metadata']['booking_reference'] ?? '');
+                    app(\\App\\Services\\BookingLifecycleNotifier::class)->send(
+                        $module,
+                        $reference,
+                        'Booking refund update',
+                        'Your Stripe refund status is now '.($status === 'canceled' ? 'cancelled' : $status).'.'
+                    );
+                }
             }
             return response()->json(['received' => true]);
         }
