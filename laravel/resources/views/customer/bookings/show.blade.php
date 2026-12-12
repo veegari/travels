@@ -83,11 +83,14 @@
                     <div class="alert alert-info mt-3 mb-0">This reservation uses managed hotel inventory. Its payment will follow the existing managed-inventory process; online Stripe checkout is not available for this booking.</div>
                 @elseif ($canPay)
                     <div class="border-top mt-3 pt-3">
-                        <p class="mb-3">Payment has not yet been confirmed. Continue to secure checkout to complete your reservation.</p>
-                        <form method="POST" action="{{ $module === 'hotels' ? route('customer.bookings.hotels.pay.stripe', $booking->booking_ref_no) : route('customer.bookings.modules.pay.stripe', [$module, $booking->booking_ref_no]) }}">
-                            @csrf
-                            <button type="submit" class="btn btn-primary">Pay securely with Stripe</button>
-                        </form>
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded-circle bg-light text-primary d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;font-size:1.2rem" aria-hidden="true">i</div>
+                            <div>
+                                <div class="fw-semibold mb-1">Online payment is coming soon</div>
+                                <p class="pt-muted mb-2">Your booking request and quoted amount are saved. Online payment options will be enabled before launch. You do not need to submit payment through this page yet.</p>
+                                <span class="badge-soft">Payment not confirmed</span>
+                            </div>
+                        </div>
                     </div>
                 @elseif ($paymentStatus === 'paid' && $supplierStatus === 'failed')
                     <p class="small text-danger mt-3 mb-0">You do not need to pay again. Our team will review the supplier failure and contact you.</p>
