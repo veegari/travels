@@ -78,3 +78,46 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 }
+
+    public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
+    {
+        Gate::authorize('viewAny', FlightBooking::class);
+        $validated = $request->validate([
+            'tour_id' => ['required', 'integer', 'min:1'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'adults' => ['required', 'integer', 'min:1', 'max:30'],
+            'childs' => ['sometimes', 'integer', 'min:0', 'max:30'],
+            'infants' => ['sometimes', 'integer', 'min:0', 'max:20'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+        ]);
+
+        try {
+            $result = $quotes->quoteTour(Auth::user(), $validated);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
+        }
+
+        return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
+    }
+
+    public function quoteCar(Request $request, LegacyManualQuoteService $quotes): JsonResponse
+    {
+        Gate::authorize('viewAny', FlightBooking::class);
+        $validated = $request->validate([
+            'car_id' => ['required', 'integer', 'min:1'],
+            'from_airport' => ['required', 'string', 'max:255'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'adults' => ['required', 'integer', 'min:1', 'max:30'],
+            'childs' => ['sometimes', 'integer', 'min:0', 'max:30'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+        ]);
+
+        try {
+            $result = $quotes->quoteCar(Auth::user(), $validated);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
+        }
+
+        return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
+    }
+
