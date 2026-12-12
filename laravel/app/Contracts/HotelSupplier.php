@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Contracts;
+namespace App\Contracts;
 
 /**
  * Internal contract implemented by each external hotel-provider adapter.
