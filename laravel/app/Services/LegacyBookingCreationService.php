@@ -48,7 +48,7 @@ class LegacyBookingCreationService
         ],
         'cars' => [
             'car_id', 'price_markup', 'agent_fee', 'actual_price', 'first_name',
-            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'country',
+            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'phone_e164', 'country',
             'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original',
             'currency_markup', 'booking_data', 'supplier', 'redirect', 'cars_name',
             'car_img', 'car_location', 'car_stars', 'module_type', 'pnr',
