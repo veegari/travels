@@ -10,6 +10,8 @@
     @php
         $supplierState = $bookingData['supplier_booking_status'] ?? 'not_recorded';
         $isPaid = (string) $booking->payment_status === 'paid';
+        $cancellationState = $bookingData['cancellation_status'] ?? 'not_requested';
+        $refundState = $bookingData['refund_status'] ?? 'not_requested';
         $canRetry = $isPaid && $supplierState === 'failed' && $canRetry;
     @endphp
 
@@ -91,6 +93,49 @@
                 @empty
                     <p class="muted small mb-0">No audit events have been recorded for this booking yet. New payment and supplier lifecycle events will appear here.</p>
                 @endforelse
+            </section>
+
+            <section class="card-panel p-3 p-lg-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">Cancellation and refund</h2>
+                <div class="row g-3 mb-3">
+                    <div class="col-6"><div class="detail-label">Cancellation status</div><div class="detail-value">{{ ucfirst(str_replace('_', ' ', $cancellationState)) }}</div></div>
+                    <div class="col-6"><div class="detail-label">Refund status</div><div class="detail-value">{{ ucfirst(str_replace('_', ' ', $refundState)) }}</div></div>
+                    @if (!empty($bookingData['supplier_cancellation_reference']))
+                        <div class="col-12"><div class="detail-label">Supplier cancellation reference</div><div class="detail-value">{{ $bookingData['supplier_cancellation_reference'] }}</div></div>
+                    @endif
+                    @if (!empty($bookingData['cancellation_review_note']))
+                        <div class="col-12"><div class="detail-label">Review note</div><div class="detail-value">{{ $bookingData['cancellation_review_note'] }}</div></div>
+                    @endif
+                    @if (!empty($bookingData['stripe_refund_id']))
+                        <div class="col-12"><div class="detail-label">Stripe refund reference</div><div class="detail-value text-break">{{ $bookingData['stripe_refund_id'] }}</div></div>
+                    @endif
+                    @if (!empty($bookingData['refund_error']))
+                        <div class="col-12"><div class="alert alert-danger small mb-0">{{ $bookingData['refund_error'] }}</div></div>
+                    @endif
+                </div>
+                @if ($canManage && in_array($cancellationState, ['requested', 'pending_supplier', 'unknown'], true))
+                    <form method="POST" action="{{ route('admin.bookings.resolve-cancellation', [$module, $booking->booking_ref_no]) }}">
+                        @csrf
+                        <label class="form-label">Verified cancellation outcome</label>
+                        <select name="outcome" class="form-select mb-2" required>
+                            <option value="confirmed">Supplier cancellation confirmed</option>
+                            <option value="rejected">Supplier rejected cancellation</option>
+                            <option value="unknown">Still awaiting / outcome unknown</option>
+                        </select>
+                        <input class="form-control mb-2" name="supplier_reference" maxlength="120" placeholder="Supplier cancellation reference / case ID" required>
+                        <textarea class="form-control mb-2" name="note" rows="2" maxlength="1000" placeholder="Record how the supplier outcome was verified" required></textarea>
+                        <button type="submit" class="btn btn-outline-primary w-100">Record cancellation outcome</button>
+                    </form>
+                    <p class="small muted mt-2 mb-0">Verify the cancellation directly with the supplier before selecting confirmed. This action records a review; it does not call a supplier cancellation API.</p>
+                @endif
+                @if ($canManage && $refundState === 'eligible')
+                    <form method="POST" action="{{ route('admin.bookings.refund-cancellation', [$module, $booking->booking_ref_no]) }}" class="mt-3" onsubmit="return confirm('Request a full refund through Stripe for this cancelled booking?')">
+                        @csrf
+                        <button type="submit" class="btn btn-danger w-100">Request full Stripe refund</button>
+                    </form>
+                @elseif (in_array($refundState, ['processing', 'unknown'], true))
+                    <p class="small muted mb-0 mt-2">Do not submit another refund request. Check the existing refund in Stripe and wait for its signed status update.</p>
+                @endif
             </section>
 
             <section class="card-panel p-3 p-lg-4">
