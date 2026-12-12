@@ -29,6 +29,8 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             'module' => $module,
             'item' => $item,
             'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
+            'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
+            'selectedLanguage' => strtolower((string) request()->query('lang', '')),
         ]);
     }
 
