@@ -121,4 +121,31 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
         return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
     }
+
+    public function quoteFlight(Request $request, LegacyManualQuoteService $quotes): JsonResponse
+    {
+        Gate::authorize('viewAny', FlightBooking::class);
+        $validated = $request->validate([
+            'flight_id' => ['required', 'integer', 'min:1'],
+            'origin' => ['required', 'string', 'size:3', 'alpha'],
+            'destination' => ['required', 'string', 'size:3', 'alpha', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'childs' => ['sometimes', 'integer', 'min:0', 'max:9'],
+            'infants' => ['sometimes', 'integer', 'min:0', 'max:9'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'class_type' => ['sometimes', 'string', 'in:economy,economy_premium,business,first'],
+        ]);
+
+        $validated['origin'] = strtoupper($validated['origin']);
+        $validated['destination'] = strtoupper($validated['destination']);
+        try {
+            $result = $quotes->quoteFlight(Auth::user(), $validated);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
+        }
+
+        return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
+    }
+
 }
