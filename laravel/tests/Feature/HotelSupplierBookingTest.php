@@ -118,6 +118,10 @@ class HotelSupplierBookingTest extends TestCase
         $this->assertSame('unknown', $second['supplier_booking_status']);
         $this->assertSame('paid', $second['payment_status']);
         $this->assertCount(1, FakeHotelBookingSupplier::$calls);
+
+        $reconcileOnly = $service->retryFailedBooking($reference);
+        $this->assertSame('unknown', $reconcileOnly['supplier_booking_status']);
+        $this->assertCount(1, FakeHotelBookingSupplier::$calls);
     }
 
     public function test_definitive_supplier_failure_can_be_retried_with_the_same_idempotency_key(): void
