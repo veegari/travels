@@ -37,7 +37,7 @@ class ManagedHotelReservationService
         }
 
         $request = $this->validateRequest($quote['request']);
-        $attributes = DB::transaction(function () use ($request, $quote, $customer, $contact, $guests): array {
+        $booking = DB::transaction(function () use ($request, $quote, $customer, $contact, $guests): HotelBooking {
             $room = DB::table('hotels_rooms')
                 ->where('id', $request['room_id'])
                 ->where('hotel_id', $request['hotel_id'])
@@ -96,11 +96,8 @@ class ManagedHotelReservationService
             $attributes['tax'] = '';
             $attributes['gst'] = 0;
 
-            return $attributes;
+            return HotelBooking::query()->forceCreate($attributes);
         });
-
-        /** @var HotelBooking $booking */
-        $booking = HotelBooking::query()->forceCreate($attributes);
         app(BookingAuditTrail::class)->record(
             'hotels',
             (string) $booking->booking_ref_no,
@@ -280,10 +277,14 @@ class ManagedHotelReservationService
             foreach ($bookings as $booking) {
                 $lines = json_decode((string) $booking->room_data, true);
                 if (! is_array($lines)) continue;
-                foreach ($lines as $line) {
-                    if ((int) ($line['room_id'] ?? 0) === (int) $request['room_id']) {
-                        $booked += (int) ($line['room_qaunitity'] ?? $line['quantity'] ?? 0);
-                        break;
+                $bookingStart = CarbonImmutable::parse($booking->checkin);
+                $bookingEnd = CarbonImmutable::parse($booking->checkout);
+                if ($bookingStart->lte($night) && $bookingEnd->gt($night)) {
+                    foreach ($lines as $line) {
+                        if ((int) ($line['room_id'] ?? 0) === (int) $request['room_id']) {
+                            $booked += (int) ($line['room_qaunitity'] ?? $line['quantity'] ?? 0);
+                            break;
+                        }
                     }
                 }
             }
