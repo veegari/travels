@@ -18,7 +18,7 @@
         <div class="detail-layout">
             <article class="detail-main">
                 <div class="detail-cover">
-                    <img src="{{ !empty($item->img) ? asset('uploads/'.$item->img) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
+                    <img src="{{ !empty($item->img) ? (str_starts_with((string) $item->img, 'inventory/') ? asset('storage/'.$item->img) : asset('uploads/'.$item->img)) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
                 </div>
                 <div class="detail-copy">
                     <h2>About this {{ $module === 'cars' ? 'vehicle' : rtrim($module, 's') }}</h2>
