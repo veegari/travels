@@ -140,7 +140,7 @@ class CancellationRefundManagementTest extends TestCase
         app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
         app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
 
-        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response(['id' => 're_cancel_100', 'status' => 'succeeded'], 200)]);
+        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response(['id' => 're_cancel_100', 'status' => 'succeeded', 'amount' => 20000, 'currency' => 'usd', 'payment_intent' => 'pi_FL-CANCEL-100'], 200)]);
 
         app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
         $again = app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
@@ -153,7 +153,7 @@ class CancellationRefundManagementTest extends TestCase
     {
         app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
         app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
-        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response(['id' => 're_pending_100', 'status' => 'pending'], 200)]);
+        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response(['id' => 're_pending_100', 'status' => 'pending', 'amount' => 20000, 'currency' => 'usd', 'payment_intent' => 'pi_FL-CANCEL-100'], 200)]);
 
         app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
         $again = app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
