@@ -70,6 +70,7 @@ class HotelSupplierBookingService
             $data['payment_confirmed_at'] = now()->toIso8601String();
             $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
             $booking->save();
+            app(\\App\\Services\\BookingAuditTrail::class)->record('hotels', (string) $booking->booking_ref_no, 'payment.verified', 'Payment verified by gateway.', 'unpaid', 'paid', ['gateway' => $payment['gateway'], 'transaction_id' => $payment['transaction_id'], 'amount' => $payment['amount'], 'currency' => $payment['currency']]);
 
             return ['booking' => $booking, 'submit' => true, 'state' => 'processing'];
         });
@@ -111,6 +112,7 @@ class HotelSupplierBookingService
             $data['supplier_booking_attempt_key'] = (string) $booking->booking_ref_no;
             $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
             $booking->save();
+            app(\\App\\Services\\BookingAuditTrail::class)->record('hotels', (string) $booking->booking_ref_no, 'supplier.retry_requested', 'Staff initiated a retry after a definitive supplier failure.', 'failed', 'processing', ['supplier' => $booking->supplier, 'attempt' => $data['supplier_booking_attempts'] ?? null]);
 
             return ['booking' => $booking, 'submit' => true, 'state' => 'processing'];
         });
@@ -123,6 +125,7 @@ class HotelSupplierBookingService
     private function submitToSupplier(HotelBooking $booking): array
     {
         $data = $this->bookingData($booking);
+        app(\\App\\Services\\BookingAuditTrail::class)->record('hotels', (string) $booking->booking_ref_no, 'supplier.submission_started', 'Supplier booking submission started.', null, 'processing', ['supplier' => $booking->supplier, 'attempt' => $data['supplier_booking_attempts'] ?? null]);
         $supplier = strtolower((string) $booking->supplier);
         $nativePayload = $data['supplier_booking_data'] ?? null;
 
@@ -229,6 +232,7 @@ class HotelSupplierBookingService
                 $locked->error_response = $outcome['error'];
             }
             $locked->save();
+            app(\\App\\Services\\BookingAuditTrail::class)->record('hotels', (string) $locked->booking_ref_no, 'supplier.'.($status === 'confirmed' ? 'confirmed' : ($status === 'failed' ? 'failed' : ($status === 'pending' ? 'pending' : 'unknown'))), 'Supplier returned booking status: '.$status.'.', $current, $status, ['supplier' => $locked->supplier, 'pnr' => $outcome['pnr'] ?? null]);
 
             return $this->result($locked, $status);
         });
