@@ -90,6 +90,20 @@
                     <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1" @selected($room->status==='1')>Active</option><option value="0" @selected($room->status==='0')>Hidden</option></select></div>
                     <div class="col-md-2"><button class="btn btn-outline-dark w-100">Save room</button></div>
                 </form>
+                <form method="POST" action="{{ route('admin.inventory.rooms.blocked-dates.store', [$item->id, $room->id]) }}" class="row g-2 align-items-end mb-3 ps-2">
+                    @csrf
+                    <div class="col-md-3"><label class="form-label small">Block from</label><input class="form-control form-control-sm" type="date" name="from_date" min="{{ now()->toDateString() }}" required></div>
+                    <div class="col-md-3"><label class="form-label small">Through (inclusive)</label><input class="form-control form-control-sm" type="date" name="to_date" min="{{ now()->toDateString() }}" required></div>
+                    <div class="col-md-4"><label class="form-label small">Reason</label><input class="form-control form-control-sm" name="reason" maxlength="255" placeholder="Maintenance / owner use"></div>
+                    <div class="col-md-2"><button class="btn btn-sm btn-outline-dark w-100">Block dates</button></div>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mb-3 ps-2">
+                    @foreach($blockedDates->where('room_id', $room->id) as $blocked)
+                        <form method="POST" action="{{ route('admin.inventory.rooms.blocked-dates.destroy', [$item->id, $room->id, $blocked->id]) }}" class="d-inline-flex align-items-center gap-1 border rounded px-2 py-1">
+                            @csrf @method('DELETE')<span class="small">{{ $blocked->blocked_date }}{{ $blocked->reason ? ' · '.$blocked->reason : '' }}</span><button class="btn btn-sm btn-link text-danger p-0" aria-label="Unblock date">×</button>
+                        </form>
+                    @endforeach
+                </div>
             @empty <p class="muted small mb-0">No managed room categories are set up for this property.</p> @endforelse
             <form method="POST" action="{{ route('admin.inventory.rooms.store',$item->id) }}" class="row g-2 align-items-end border-top pt-3 mt-2">
                 @csrf
