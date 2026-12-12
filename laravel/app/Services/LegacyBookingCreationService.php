@@ -40,7 +40,7 @@ class LegacyBookingCreationService
         ],
         'tours' => [
             'tours_id', 'price_markup', 'agent_fee', 'actual_price', 'first_name',
-            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'country',
+            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'phone_e164', 'country',
             'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original', 'phone_e164',
             'currency_markup', 'guest', 'booking_data', 'supplier', 'redirect', 'tours_name',
             'tour_type', 'tour_img', 'tour_location', 'tour_latitude', 'tour_longitude',
