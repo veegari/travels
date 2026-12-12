@@ -18,6 +18,12 @@ class TravelDetailController extends \Illuminate\Routing\Controller
         };
 
         abort_unless($item, 404);
+        $this->applyTranslation($module, $item);
+        $item->gallery = match ($module) {
+            'hotels' => DB::table('hotels_images')->where('hotel_id', $id)->orderBy('order')->orderBy('id')->pluck('img'),
+            'tours' => DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->pluck('img'),
+            'cars' => DB::table('car_images')->where('car_id', $id)->orderBy('sort_order')->orderBy('id')->pluck('img'),
+        };
 
         return view('travel.detail', [
             'module' => $module,
@@ -54,7 +60,6 @@ class TravelDetailController extends \Illuminate\Routing\Controller
         if (! $tour) return null;
 
         $tour->type_name = $tour->tour_type ? DB::table('tours_types')->where('id', $tour->tour_type)->value('name') : null;
-        $tour->images = DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->pluck('img');
         $tour->inclusions = DB::table('tours_inclusions_rel')
             ->join('tours_inclusions', 'tours_inclusions.inclusions_id', '=', 'tours_inclusions_rel.inclusions_id')
             ->where('tours_inclusions_rel.tour_id', $id)->pluck('tours_inclusions.name');
@@ -69,5 +74,19 @@ class TravelDetailController extends \Illuminate\Routing\Controller
     private function car(int $id): ?object
     {
         return DB::table('cars')->where('id', $id)->where('status', '1')->where('car_status', 'Yes')->first();
+    }
+
+    private function applyTranslation(string $module, object $item): void
+    {
+        $code = strtolower((string) request()->query('lang', ''));
+        if (! preg_match('/^[a-z]{2}$/', $code)) return;
+        $languageId = DB::table('languages')->where('language_code', $code)->where('status', '1')->value('id');
+        if (! $languageId) return;
+        $foreign = match ($module) { 'hotels' => 'hotel_id', 'tours' => 'tour_id', 'cars' => 'car_id' };
+        $translation = DB::table($module.'_translations')->where($foreign, $item->id)->where('language_id', $languageId)->first();
+        if (! $translation) return;
+        foreach (['name', 'desc', 'policy'] as $field) {
+            if (filled($translation->{$field} ?? null)) $item->{$field} = $translation->{$field};
+        }
     }
 }
