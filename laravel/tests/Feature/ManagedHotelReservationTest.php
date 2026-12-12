@@ -179,9 +179,10 @@ class ManagedHotelReservationTest extends TestCase
         $managed = app(ManagedHotelReservationService::class);
         $quotes = app(BookingQuoteService::class);
         $first = $managed->quote($customer, $this->request(), $quotes);
+        $second = $managed->quote($customer, $this->request(), $quotes);
+
         app(LegacyBookingCreationService::class)->create('hotels', $first['quote_token'], $customer, $this->contact(), [['first_name' => 'Asha']]);
 
-        $second = $managed->quote($customer, $this->request(), $quotes);
         $this->expectException(InvalidArgumentException::class);
         app(LegacyBookingCreationService::class)->create('hotels', $second['quote_token'], $customer, $this->contact(), [['first_name' => 'Asha']]);
     }
