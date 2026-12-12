@@ -40,8 +40,7 @@ class HotelbedsHotelSupplierTest extends TestCase
 
     public function test_availability_is_normalized_to_the_platform_hotel_quote_shape(): void
     {
-        Http::fake([
-            'https://api-mtls.test.hotelbeds.com/hotel-api/1.0/hotels' => Http::response([
+        Http::fake(fn () => Http::response([
                 'hotels' => ['hotels' => [[
                     'code' => 3424,
                     'name' => 'Test Hotel',
@@ -60,8 +59,7 @@ class HotelbedsHotelSupplierTest extends TestCase
                         ]],
                     ]],
                 ]]],
-            ], 200),
-        ]);
+            ], 200));
 
         $result = app(HotelbedsHotelSupplier::class)->details([
             'hotel_id' => '3424',
@@ -92,8 +90,7 @@ class HotelbedsHotelSupplierTest extends TestCase
                     'reference' => 'HBX-BOOKING-123',
                     'status' => 'CONFIRMED',
                 ],
-            ], 200),
-        ]);
+            ], 200));
 
         $result = app(HotelbedsHotelSupplier::class)->book([
             'rate_key' => 'hb-rate-key-123',
