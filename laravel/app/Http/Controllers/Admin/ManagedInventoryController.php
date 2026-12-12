@@ -69,11 +69,13 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 'address' => ['nullable', 'string', 'max:255'], 'hotel_phone' => ['nullable', 'string', 'max:20'],
                 'hotel_email' => ['nullable', 'email', 'max:200'], 'hotel_website' => ['nullable', 'url', 'max:250'],
                 'stars' => ['nullable', 'integer', 'between:1,7'], 'currency' => ['required', 'exists:currencies,name'],
+                'desc' => ['nullable', 'string', 'max:20000'], 'policy' => ['nullable', 'string', 'max:20000'], 'cancellation' => ['nullable', 'string', 'max:20000'],
                 'checkin' => ['nullable', 'date_format:H:i'], 'checkout' => ['nullable', 'date_format:H:i'],
                 'status' => ['required', 'in:0,1'], 'featured' => ['required', 'in:0,1'],
             ],
             'tours' => [
                 'name' => ['required', 'string', 'max:250'], 'location' => ['nullable', 'string', 'max:2000'],
+                'desc' => ['nullable', 'string', 'max:20000'], 'policy' => ['nullable', 'string', 'max:20000'],
                 'tour_type' => ['nullable', 'integer', 'exists:tours_types,id'], 'currency' => ['nullable', 'exists:currencies,name'],
                 'tour_days' => ['nullable', 'integer', 'min:0', 'max:255'], 'tour_nights' => ['nullable', 'integer', 'min:0', 'max:255'],
                 'tour_hours' => ['nullable', 'integer', 'min:0', 'max:255'], 'tour_max_adults' => ['required', 'integer', 'min:1', 'max:100'],
@@ -83,7 +85,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 'tour_status' => ['required', 'in:Yes,No'], 'featured' => ['required', 'in:0,1'],
             ],
             'cars' => [
-                'name' => ['required', 'string', 'max:250'], 'airport_code' => ['nullable', 'string', 'max:255'],
+                'name' => ['required', 'string', 'max:250'], 'desc' => ['nullable', 'string', 'max:20000'], 'policy' => ['nullable', 'string', 'max:20000'], 'airport_code' => ['nullable', 'string', 'max:255'],
                 'car_passengers' => ['nullable', 'integer', 'min:1', 'max:99'], 'car_doors' => ['nullable', 'integer', 'min:1', 'max:20'],
                 'car_transmission' => ['nullable', 'string', 'max:15'], 'car_baggage' => ['nullable', 'string', 'max:5'],
                 'price' => ['required', 'integer', 'min:0'], 'currency' => ['required', 'exists:currencies,name'],
@@ -95,13 +97,28 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
 
         $validated = $request->validate($rules);
         $fields = match ($module) {
-            'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','status','featured'],
-            'tours' => ['name','location','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
-            'cars' => ['name','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
+            'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','desc','policy','cancellation','status','featured'],
+            'tours' => ['name','location','desc','policy','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
+            'cars' => ['name','desc','policy','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
         };
         DB::table($module)->where('id', $id)->update(collect($validated)->only($fields)->all());
 
         return redirect()->route('admin.inventory.edit', [$module, $id])->with('status', 'Inventory details saved.');
+    }
+
+
+    public function storeItinerary(Request $request, int $tourId): RedirectResponse
+    {
+        $this->authorizeModule('tours', 'edit');
+        abort_unless(DB::table('tours')->where('id', $tourId)->exists(), 404);
+        $data = $request->validate([
+            'itinerary' => ['required', 'string', 'max:10000'],
+        ]);
+        DB::table('tours_itinerary')->insert([
+            'tour_id' => $tourId,
+            'itinerary' => trim($data['itinerary']),
+        ]);
+        return back()->with('status', 'Itinerary entry added.');
     }
 
     public function storeRoom(Request $request, int $hotelId): RedirectResponse
