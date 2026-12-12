@@ -53,7 +53,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
                 'contact.last_name' => ['required', 'string', 'max:50'],
                 'contact.email' => ['required', 'email', 'max:225'],
                 'contact.address' => ['required', 'string', 'max:500'],
-                'contact.phone_country_code' => ['required', 'integer', 'min:1', 'max:999'],
+                'contact.phone_country_code' => ['required', 'integer', 'min:1', 'max:999', 'exists:countries,id'],
                 'contact.phone' => ['required', 'string', 'max:25'],
                 'contact.country' => ['required', 'string', 'max:100'],
             ];
