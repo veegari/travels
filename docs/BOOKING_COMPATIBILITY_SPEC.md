@@ -151,3 +151,21 @@ The legacy administrator login authenticates against the shared `users` table an
 The Laravel migration now maps `users_roles` through `LegacyUserRole` and applies the same permission keys through `LegacyBookingPolicy`. Inactive users are denied. Customer access is separate: an active `Customer` can only see bookings whose `user_id` equals the authenticated user's legacy `user_id`. Staff permissions do not grant customer ownership, and customer identity does not grant staff privileges.
 
 This is a compatibility mapping of the checked-in role model; administrator session/login migration remains a separate implementation milestone.
+
+
+## 12. Laravel customer booking implementation status
+
+The customer booking history now links to owner-scoped detail and invoice pages for flights, hotels, tours and cars. Lookups use an explicit module allowlist and the authenticated legacy user ID; a reference number alone is never sufficient. Invoice amounts are read from the legacy markup/currency fields, and the page displays payment status separately rather than treating an invoice as proof of settlement.
+
+The first booking-creation foundation is also in place:
+
+- Quote tokens are encrypted, bound to one module and one authenticated customer, expire within a bounded window, and can be claimed only once.
+- Booking creation derives the authenticated user ID from the LegacyUser; client-supplied user IDs, amounts, supplier payloads and table names are not accepted as authoritative booking data.
+- Module-specific record allowlists preserve the four legacy booking tables and their distinct fields.
+- New records start as pending and unpaid. The creation path does not mark payment as received or call a supplier.
+- New booking references use a date prefix plus a random suffix within the existing 17-character column.
+- The legacy booking tables store telephone values in narrow numeric columns. An additive migration adds phone_e164 to hotels/tours/cars booking tables and widens phone_country_code to an unsigned small integer while retaining the legacy columns.
+
+This is a persistence foundation, not yet an end-to-end booking launch. Trusted quote issuers must be connected to the Laravel search/quote flows for each module. The generic hotel path deliberately rejects managed-inventory quotes until its rack-rate recalculation, row locking, and capacity reservation are implemented in a dedicated atomic workflow. Flight and external hotel supplier booking calls must remain separate from unpaid booking creation and occur only after the payment-verification milestone.
+
+The phone migration is committed but has not been run against any production database. Review and approve it before deployment.
