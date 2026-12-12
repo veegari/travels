@@ -1,0 +1,144 @@
+# Booking System Compatibility Specification
+
+**Repository:** veegari/travels  
+**Implementation branch:** laravel-migration  
+**Legacy schema authority:** install/database.sql (user-confirmed current schema; August 2024 export date does not make it obsolete)
+
+## 1. Compatibility boundary
+
+The four existing booking tables remain the source of truth and must retain their names, existing identifiers, references, status values, historical payloads and transaction relationships:
+
+- flights_bookings
+- hotels_bookings
+- tours_bookings
+- cars_bookings
+- transactions (shared financial ledger/history)
+
+Do not replace them with a generic bookings table. Laravel may provide a common application interface over module-specific Eloquent models/services. Existing records must remain readable and invoiceable without rewriting legacy JSON or supplier payloads. No production migrations or data transformations are authorized by this specification.
+
+## 2. Legacy booking data and module distinctions
+
+| Module | Important stored data / behavior | Compatibility requirements |
+|---|---|---|
+| Flights | Passenger data in guest; itinerary/routes; supplier request/response in booking_data / booking_response; PNR; checkin/checkout; flight-specific payment_date representation | Preserve passenger and itinerary payloads, PNR and supplier response fields; protect passport/DOB data. |
+| Hotels | Guest and room_data; supplier data in booking_data; managed inventory with availability/capacity checks and room locking; checkin/checkout | Preserve room and supplier payloads; maintain atomic inventory checks; introduce an expiry strategy for unpaid holds without silently changing old rows. |
+| Tours | Tour/date/guest/supplier payload; amount_paid and actual_price; payment_date is date; payment_status includes disputed | Preserve the extra financial fields and disputed status; correct paid-amount handling in new workflows. |
+| Cars | Vehicle/rental/guest/supplier payload; amount_paid and actual_price; payment_date is date; payment_status includes disputed | Preserve the extra financial fields and disputed status; correct paid-amount handling in new workflows. |
+
+Existing booking statuses include pending, confirmed and cancelled. Payment status values differ slightly by module: paid, unpaid and refunded are common; disputed is present for tours/cars. Do not force new internal states into legacy enums. Use additive workflow/payment records for richer states.
+
+## 3. Customer booking flow
+
+The legacy customer flow is:
+
+1. Search and select an offer.
+2. Collect module-specific guest/passenger/room/rental data.
+3. Create a pending, unpaid row in the relevant module booking table.
+4. Display an invoice using the booking reference.
+5. Initiate payment through the selected gateway.
+6. On legacy success, call the module-specific booking_update API.
+7. For flights/hotels, supplier booking/finalization may follow the payment update; cancellation request is a separate operation.
+
+Laravel must derive customer ownership from the authenticated user, not a submitted user_id. Invoice and booking access must be scoped to the owner or an explicitly authorized staff member. Keep legacy booking references valid. Generate collision-resistant references for new bookings.
+
+## 4. Gateway inventory and observed behavior
+
+| Handler | Legacy implementation | Laravel treatment |
+|---|---|---|
+| amazon.php | PayFort payment page request with SHA-256 signature and return route; session key is also written to shared session_logs.json | Implement only after confirming current PayFort/issuer requirements; use per-attempt state and verify signed server notification/API status. |
+| bank_transfer.php | Displays configured bank instructions; no automated settlement in handler | Model as awaiting manual reconciliation; staff action must record evidence, actor and audit event. |
+| cashcall.php | Prepares currency conversion and includes generic payment view; no complete verification visible | Treat as unverified/incomplete until provider contract and actual payment flow are confirmed. |
+| duffel.php | Creates Duffel Payment Intent; browser component; calls external checkpayment endpoint before success redirect | Verify Payment Intent server-side using credentials stored server-side; never trust browser status alone. |
+| paypal.php | Browser SDK creates/captures order; redirects with returned transaction ID | Server-side order capture/status verification and webhook/event idempotency required. |
+| stripe.php | Creates Checkout Session; redirects via Stripe.js; success URL includes placeholder transaction ID 000 | Use signed Stripe webhook and/or server-side Checkout Session retrieval; never mark paid from redirect. |
+| ucb.php | Entire implementation commented out | Disabled until a complete supported integration is supplied. |
+| wallet_balance.php | Checks logged-in user balance/currency, calls wallet_booking API, redirects on success | Treat as internal ledger debit; lock/check balance and write debit + booking payment atomically. |
+| workdpay.php / worldpay.php | Both register payment/worldpay; both use test endpoint; one has hardcoded installation ID | Resolve duplicate route; rebuild only after confirming production credentials and Worldpay integration contract. |
+
+The gateway handlers are loaded dynamically by root index.php by scanning App/Controllers/Gateways. The router registers routes by HTTP method and path, so duplicate registrations for payment/worldpay can overwrite one another based on include order.
+
+The common legacy PaymentController success route accepts a base64 payload and query-string transaction/gateway values, then calls module booking_update. Its booking-key comparison is incorrect (compares against the boolean result of !empty()), and the flow does not establish robust gateway verification. The browser redirect is therefore not a trustworthy payment authority.
+
+Gateway configuration is stored in payment_gateways (c1-c4, currency, dev_mode, status, note). Legacy admin pages expose c1-c4 as ordinary text inputs. Laravel must keep secrets server-side, redact them in UI/logs and allow controlled rotation.
+
+## 5. Administrator booking operations
+
+Legacy admin/bookings.php:
+- Reads all rows from hotels_bookings, flights_bookings, tours_bookings and cars_bookings, merges them and sorts by booking_date.
+- Filters by reference, module_type, booking_status, payment_status and date.
+- Shows guest name/email, supplier/module, date, statuses and marked-up price.
+- Links to module invoice/detail.
+- Has a flight-only PRN generation action when PNR is the literal "Your booking on Hold".
+
+Legacy admin/booking_update.php:
+- Reads the module and reference from query parameters.
+- Directly updates booking_status and payment_status.
+- Offers pending/confirmed/cancelled and paid/unpaid/refunded options.
+- Does not reconcile the transactions ledger, verify a payment, issue a refund, or invoke supplier cancellation.
+
+Legacy admin/transactions.php uses Xcrud over transactions, with role-based row scoping and some edit/delete controls. Gateway settings are maintained separately in payment_gateways pages.
+
+Laravel admin must provide:
+- A unified cross-module search/list view while retaining module-specific detail pages/models.
+- Explicit policies/permissions for view, edit, manual status override, payment reconciliation, cancellation and refund.
+- POST-only validated actions, CSRF protection and audit logging.
+- No manual "paid" status mutation without a verified gateway settlement or an explicitly authorized reconciliation record.
+- Separate booking status from payment status and supplier fulfillment status.
+- Staff-visible transaction history and immutable audit trail for financial/status changes.
+- No supplier/customer PII leakage in list screens beyond the minimum required.
+
+## 6. Required Laravel architecture
+
+Use Laravel 13 with module-specific Eloquent models mapping the legacy tables. Keep table names and legacy column types; do not assume conventional timestamps or IDs. Introduce a common BookingContract/interface and module-specific actions/services rather than a new universal bookings table.
+
+Recommended components:
+- Form Requests for search, booking creation, payment initiation and staff actions.
+- Policies/Gates for customer ownership and staff capabilities.
+- Booking actions/services per module (flight, hotel, tour, car).
+- PaymentAttempt and PaymentWebhookEvent additive tables (proposed only; migration requires review/approval).
+- Gateway adapter interface with provider-specific implementations.
+- Payment verification service that validates provider identity, signature, amount, currency, booking reference and final settlement state.
+- Idempotent webhook/event processing with unique provider event/transaction identifiers.
+- DB transactions/row locks for wallet debits and managed hotel inventory.
+- Queued jobs for supplier booking/cancellation and retryable external calls, with explicit supplier outcome tracking.
+- Events/audit records for payment verified, supplier booking requested/confirmed/failed, cancellation requested/accepted/rejected, refund initiated/completed/failed.
+- Livewire 4 + Tailwind/Flux UI for new interactive booking/admin experiences where useful; retain existing customer account UI until there is a clear reason to migrate it.
+
+## 7. State and financial invariants
+
+1. A browser return URL alone never changes a booking to paid.
+2. A payment is accepted only after trusted provider verification or documented manual reconciliation.
+3. Payment amount and currency are taken from the server-side booking/attempt, not mutable client payloads.
+4. A provider callback/event is processed idempotently; duplicate callbacks do not create duplicate transactions.
+5. The transactions table remains compatible with historical records. New financial events must not overwrite historical transaction rows.
+6. Booking payment confirmation and supplier fulfillment are distinct. A paid booking with supplier failure remains paid and enters an explicit fulfillment exception/recovery path; do not silently mark it confirmed.
+7. Refund status is not inferred from booking cancellation. A refund is a separate verified financial operation.
+8. Customer cancellation request, staff decision, supplier cancellation and refund are separate steps.
+9. Wallet debit and its transaction record are atomic and cannot overdraw through concurrent requests.
+10. Unpaid managed-hotel holds need an expiry/release policy for new bookings, without altering historical bookings.
+
+## 8. Security and legacy hazards to retire
+
+- Do not port the unauthenticated legacy API trust in posted user_id.
+- Do not port invoice lookup by booking reference without ownership/staff authorization.
+- Do not port the legacy GET-based booking status update.
+- Do not port the payment success controller's flawed booking-key check or unverified query-string settlement.
+- Do not port the legacy GET /reset route that truncates bookings, transactions and other tables.
+- Do not expose raw gateway credentials in admin views, logs or exception output.
+- Do not trust client-supplied module/table names; map a strict allowlist to module models.
+- Protect guest/passport data and restrict it to authorized staff and the booking owner.
+
+## 9. Known gaps / assumptions to validate before provider launch
+
+- CashCall's complete payment flow is not visible in its handler.
+- UCB is commented out.
+- Worldpay has conflicting duplicate route registrations and test-mode endpoints.
+- Amazon/PayFort provider-side callback/verification configuration must be checked before enabling.
+- Duffel's external checkpayment endpoint is flight-specific and its server-side contract must be confirmed.
+- Stripe webhook configuration and PayPal webhook configuration are not present in the inspected gateway handlers.
+- Supplier cancellation/refund execution paths require separate supplier adapter audit before enabling automated cancellation/refunds.
+- The checked-in SQL has only sparse foreign-key constraints; preserve legacy relationships and validate them in application code rather than adding blanket constraints.
+
+## 10. Rollout constraints
+
+All implementation work remains on laravel-migration. Do not merge to master, deploy, alter production schema, run production migrations, or inspect production booking/customer rows without explicit authorization. Build and test against isolated fixtures/schema copies. Any additive migrations must be reviewed before execution.
