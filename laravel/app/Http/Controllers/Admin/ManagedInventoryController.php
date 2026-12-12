@@ -177,6 +177,39 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
     }
 
 
+
+    public function updateContract(Request $request, int $contractId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        $contract = DB::table('hotel_rate_contracts')->where('id', $contractId)->first();
+        abort_unless($contract, 404);
+        $data = $request->validate([
+            'status' => ['required', 'in:draft,active,expired'],
+        ]);
+        DB::table('hotel_rate_contracts')->where('id', $contractId)->update([
+            'status' => $data['status'], 'updated_at' => now(),
+        ]);
+        return back()->with('status', 'Rate contract status updated.');
+    }
+
+    public function updateRate(Request $request, int $hotelId, int $rateId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        $data = $request->validate([
+            'season_name' => ['required', 'string', 'max:80'],
+            'period_label' => ['required', 'regex:/^\\d{1,2} [A-Za-z]{3} - \\d{1,2} [A-Za-z]{3}$/', 'max:190'],
+            'rate_label' => ['required', 'in:Single room,Double sharing,Third person sharing'],
+            'rate_amount' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'currency' => ['required', 'exists:currencies,name'],
+            'rate_unit' => ['required', 'string', 'max:80'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $rate = DB::table('hotel_contract_rates')->where('id', $rateId)->where('hotel_id', $hotelId)->first();
+        abort_unless($rate, 404);
+        DB::table('hotel_contract_rates')->where('id', $rateId)->update($data);
+        return back()->with('status', 'Hotel rack-rate line updated.');
+    }
+
     public function storeContract(Request $request): RedirectResponse
     {
         $this->authorizeModule('hotels', 'add');
