@@ -195,6 +195,19 @@ class LegacyBookingCreationTest extends TestCase
         });
     }
 
+    public function test_quote_claim_is_persisted_and_cannot_be_replayed(): void
+    {
+        $quotes = app(BookingQuoteService::class);
+        $token = $quotes->issue('flights', 'customer-1', [
+            'record' => ['price_markup' => '100.00'],
+        ]);
+
+        $quotes->claim($token, 'flights', 'customer-1');
+
+        $this->expectException(InvalidArgumentException::class);
+        $quotes->claim($token, 'flights', 'customer-1');
+    }
+
     public function test_signed_quotes_create_pending_unpaid_bookings_in_each_legacy_module_table(): void
     {
         $customer = (new LegacyUser())->forceFill([
