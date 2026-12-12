@@ -137,7 +137,7 @@ class ManagedHotelReservationService
 
         $start = CarbonImmutable::createFromFormat('!Y-m-d', $request['checkin']);
         $end = CarbonImmutable::createFromFormat('!Y-m-d', $request['checkout']);
-        if (! $start || ! $end || ! $end->isAfter($start) || $end->year !== $start->year || $start->toDateString() < now()->toDateString()) {
+        if (! $start || ! $end || ! $end->isAfter($start) || $end->subDay()->year !== $start->year || $start->toDateString() < now()->toDateString()) {
             throw new InvalidArgumentException('Choose a valid stay within one calendar year, starting today or later.');
         }
 
@@ -319,7 +319,7 @@ class ManagedHotelReservationService
     private function markup(string $moduleId, ?string $city, CarbonImmutable $start, CarbonImmutable $end): float
     {
         $cityId = $city ? DB::table('locations')->where('city', $city)->value('id') : null;
-        $rows = DB::table('markups')->where('type', 'hotels')->where('module_id', $moduleId)->where('status', '1')->get();
+        $rows = DB::table('markups')->where('type', 'hotels')->where('module_id', $moduleId)->where('status', '1')->whereNull('user_id')->get();
         if ($rows->isEmpty()) return 0.0;
         $selected = $rows->first(function ($row) use ($cityId, $start, $end) {
             $locationMatch = $cityId !== null && (string) $row->location === (string) $cityId;
