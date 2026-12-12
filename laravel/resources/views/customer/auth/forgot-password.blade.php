@@ -1,19 +1,22 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reset password</title></head>
-<body>
-    <main>
-        <h1>Reset your password</h1>
-        <p>Enter the email address associated with your customer account. If it is eligible, we will email a secure reset link.</p>
-        @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
-        @if ($errors->any())<div role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@extends('layouts.customer')
+@section('title', 'Reset password')
+@section('content')
+<div class="container pt-auth-wrap">
+    <section class="pt-card pt-auth-card">
+        <div class="text-center mb-4">
+            <div class="pt-eyebrow mb-2">Account recovery</div>
+            <h1 class="pt-title mb-2">Forgot your password?</h1>
+            <p class="pt-muted mb-0">Enter your account email and we’ll send a secure password reset link if an active account matches.</p>
+        </div>
         <form method="POST" action="{{ route('password.email') }}">
             @csrf
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
-            <button type="submit">Send reset link</button>
+            <div class="mb-4">
+                <label class="form-label" for="email">Email address</label>
+                <input class="form-control" id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Send reset link</button>
         </form>
-        <p><a href="{{ route('login') }}">Return to sign in</a></p>
-    </main>
-</body>
-</html>
+        <div class="text-center mt-4"><a class="fw-semibold" href="{{ route('login') }}">Back to sign in</a></div>
+    </section>
+</div>
+@endsection
