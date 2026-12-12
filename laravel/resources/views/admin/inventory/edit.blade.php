@@ -3,7 +3,7 @@
 @section('content')
 <div class="container main">
     <div class="mb-4"><a href="{{ route('admin.inventory.index', $module) }}" class="small fw-semibold">← Back to {{ $module }}</a><div class="eyebrow mt-3 mb-2">Inventory record #{{ $item->id }}</div><h1 class="page-title mb-1">{{ $item->name }}</h1><p class="muted mb-0">Update this legacy record in place. Its ID and existing booking references remain unchanged.</p></div>
-    <form method="POST" action="{{ route('admin.inventory.update', [$module, $item->id]) }}" class="card-panel p-3 p-lg-4">
+    <form method="POST" enctype="multipart/form-data" action="{{ route('admin.inventory.update', [$module, $item->id]) }}" class="card-panel p-3 p-lg-4">
         @csrf @method('PUT')
         <h2 class="h5 fw-bold mb-3">Catalogue details</h2>
         <div class="row g-3">
@@ -66,6 +66,7 @@
                 <div class="col-12"><label class="form-label">Vehicle description</label><textarea class="form-control" rows="4" name="desc">{{ old('desc',$item->desc) }}</textarea></div>
                 <div class="col-12"><label class="form-label">Vehicle policy</label><textarea class="form-control" rows="3" name="policy">{{ old('policy',$item->policy) }}</textarea></div>
             @endif
+            <div class="col-md-6"><label class="form-label">Replace main image (optional)</label><input class="form-control" type="file" name="image" accept="image/jpeg,image/png,image/webp"><div class="form-text">Existing legacy images are retained unless replaced with a newly uploaded file.</div></div>
             <div class="col-md-4"><label class="form-label">Catalogue status</label><select class="form-select" name="status" required><option value="1" @selected((string)$item->status==='1')>Published</option><option value="0" @selected((string)$item->status==='0')>Hidden</option></select></div>
             <div class="col-md-4"><label class="form-label">Featured</label><select class="form-select" name="featured" required><option value="0" @selected((string)$item->featured==='0')>No</option><option value="1" @selected((string)$item->featured==='1')>Yes</option></select></div>
             @if($module !== 'hotels')
