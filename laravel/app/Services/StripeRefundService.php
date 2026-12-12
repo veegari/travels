@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CarBooking;
+use App\Models\FlightBooking;
+use App\Models\HotelBooking;
+use App\Models\TourBooking;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\ConnectionException;
+use InvalidArgumentException;
+use Throwable;
+
+class StripeRefundService
+{
+    private const MODELS = [
+        'flights' => FlightBooking::class,
+        'hotels' => HotelBooking::class,
+        'tours' => TourBooking::class,
+        'cars' => CarBooking::class,
+    ];
+
+    public function requestFullRefund(string $module, string $reference): array
+    {
+        $model = $this->model($module);
+        $decision = DB::transaction(function () use ($model, $module, $reference): array {
+            $booking = $model::query()->where('booking_ref_no', $reference)->lockForUpdate()->first();
+            if (! $booking) {
+                throw new InvalidArgumentException('The booking could not be found.');
+            }
+            $data = $this->data($booking);
+            if (($data['cancellation_status'] ?? '') !== 'confirmed'
+                || (string) $booking->payment_status !== 'paid'
+                || strtolower((string) $booking->payment_gateway) !== 'stripe'
+                || ! str_starts_with((string) $booking->transaction_id, 'pi_')) {
+                throw new InvalidArgumentException('A paid Stripe booking with confirmed cancellation is required before refund.');
+            }
+
+            $state = (string) ($data['refund_status'] ?? 'not_requested');
+            if (in_array($state, ['processing', 'succeeded', 'unknown'], true)) {
+                return ['submit' => false, 'booking' => $booking, 'state' => $state];
+            }
+            if (! in_array($state, ['eligible', 'not_requested', 'failed'], true)) {
+                throw new InvalidArgumentException('The refund is not eligible for processing.');
+            }
+
+            $amount = (float) str_replace(',', '', (string) $booking->price_markup);
+            $currency = strtolower((string) $booking->currency_markup);
+            if ($amount <= 0 || ! preg_match('/^[a-z]{3}$/', $currency)) {
+                throw new InvalidArgumentException('The saved booking amount or currency is invalid.');
+            }
+            $multiplier = in_array(strtoupper($currency), ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','VND','VUV','XAF','XOF','XPF'], true) ? 1 : 100;
+            $minor = (int) round($amount * $multiplier);
+            if (abs(($minor / $multiplier) - $amount) > 0.00001) {
+                throw new InvalidArgumentException('The booking amount cannot be represented in Stripe currency minor units.');
+            }
+
+            $data['refund_status'] = 'processing';
+            $data['refund_requested_at'] = now()->toIso8601String();
+            $data['stripe_refund_idempotency_key'] = hash('sha256', 'booking-refund:'.$module.':'.$reference);
+            $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
+            $booking->save();
+
+            app(BookingAuditTrail::class)->record($module, $reference, 'refund.requested', 'Full Stripe refund request submitted.', 'eligible', 'processing', ['gateway' => 'stripe', 'amount' => $amount, 'currency' => strtoupper($currency)], 'staff');
+
+            return [
+                'submit' => true, 'booking' => $booking, 'state' => 'processing',
+                'amount' => $minor, 'currency' => $currency,
+                'key' => $data['stripe_refund_idempotency_key'],
+            ];
+        });
+
+        if (! $decision['submit']) {
+            return $this->result($module, $decision['booking'], $decision['state']);
+        }
+
+        $secret = (string) config('services.stripe.secret', '');
+        if ($secret === '') {
+            return $this->storeOutcome($module, $reference, 'failed', null, 'Stripe is not configured.');
+        }
+
+        try {
+            $response = Http::asForm()->withBasicAuth($secret, '')
+                ->withHeaders(['Idempotency-Key' => $decision['key']])
+                ->post('https://api.stripe.com/v1/refunds', [
+                    'payment_intent' => $decision['booking']->transaction_id,
+                    'amount' => $decision['amount'],
+                    'metadata[booking_reference]' => $reference,
+                    'metadata[module]' => $module,
+                ]);
+        } catch (ConnectionException $exception) {
+            report($exception);
+            return $this->storeOutcome($module, $reference, 'unknown', null, 'Stripe refund outcome is unknown. Reconcile in Stripe before any further request.');
+        }
+
+        if (! $response->successful() || ! is_array($response->json())) {
+            return $this->storeOutcome($module, $reference, 'failed', null, 'Stripe rejected the refund request.');
+        }
+
+        $refund = $response->json();
+        $state = match ($refund['status'] ?? '') {
+            'succeeded' => 'succeeded',
+            'pending' => 'processing',
+            'failed', 'canceled' => 'failed',
+            default => 'unknown',
+        };
+
+        return $this->storeOutcome($module, $reference, $state, $refund['id'] ?? null, $state === 'unknown' ? 'Stripe returned an unrecognized refund state.' : null);
+    }
+
+    /** Call only from the already signature-verified Stripe webhook controller. */
+    public function applyVerifiedRefundEvent(array $refund): bool
+    {
+        $refundId = (string) ($refund['id'] ?? '');
+        if ($refundId === '') {
+            return false;
+        }
+
+        foreach (self::MODELS as $module => $model) {
+            $booking = $model::query()->get()->first(function ($candidate) use ($refundId): bool {
+                $data = $this->data($candidate);
+                return (string) ($data['stripe_refund_id'] ?? '') === $refundId;
+            });
+            if ($booking) {
+                $status = match ($refund['status'] ?? '') {
+                    'succeeded' => 'succeeded',
+                    'failed', 'canceled' => 'failed',
+                    default => 'processing',
+                };
+                $this->storeOutcome($module, (string) $booking->booking_ref_no, $status, $refundId, null);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function storeOutcome(string $module, string $reference, string $state, ?string $refundId, ?string $error): array
+    {
+        $model = $this->model($module);
+        $booking = DB::transaction(function () use ($model, $module, $reference, $state, $refundId, $error) {
+            $booking = $model::query()->where('booking_ref_no', $reference)->lockForUpdate()->firstOrFail();
+            $data = $this->data($booking);
+            $data['refund_status'] = $state;
+            $data['refund_updated_at'] = now()->toIso8601String();
+            if ($refundId) {
+                $data['stripe_refund_id'] = $refundId;
+            }
+            if ($error) {
+                $data['refund_error'] = $error;
+            } else {
+                unset($data['refund_error']);
+            }
+            if ($state === 'succeeded') {
+                $booking->payment_status = 'refunded';
+                $data['refunded_at'] = now()->toIso8601String();
+            }
+            $booking->booking_data = json_encode($data, JSON_THROW_ON_ERROR);
+            $booking->save();
+            app(BookingAuditTrail::class)->record($module, $reference, 'refund.'.$state, 'Stripe refund status: '.$state.'.', null, $state, ['gateway' => 'stripe', 'reason' => $error ?? ''], 'system');
+            return $booking;
+        });
+
+        return $this->result($module, $booking, $state);
+    }
+
+    private function model(string $module): string
+    {
+        if (! isset(self::MODELS[$module])) {
+            throw new InvalidArgumentException('Unsupported booking module.');
+        }
+        return self::MODELS[$module];
+    }
+
+    private function data(object $booking): array
+    {
+        $data = $booking->booking_data ?? [];
+        if (is_string($data)) {
+            $data = json_decode($data, true);
+        }
+        return is_array($data) ? $data : [];
+    }
+
+    private function result(string $module, object $booking, string $state): array
+    {
+        $data = $this->data($booking);
+        return [
+            'module' => $module,
+            'booking_reference' => (string) $booking->booking_ref_no,
+            'payment_status' => (string) $booking->payment_status,
+            'refund_status' => $state,
+            'refund_reference' => $data['stripe_refund_id'] ?? null,
+        ];
+    }
+}
