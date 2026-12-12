@@ -270,7 +270,7 @@ document.querySelectorAll('.detail-quote-form').forEach((form) => {
                 const adults = Number(summary.adults || 1);
                 const children = Number(summary.children || 0);
                 const infants = Number(summary.infants || 0);
-                const count = Math.min(20, Math.max(1, adults + children + infants));
+                const count = Math.min(80, Math.max(1, adults + children + infants));
                 guestFields.replaceChildren();
                 for (let index = 0; index < count; index++) {
                     const label = document.createElement('label');
