@@ -47,11 +47,27 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 ->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
             $data['locations'] = DB::table('locations')->orderBy('city')->pluck('city');
+            $data['amenities'] = DB::table('hotels_settings')->where('setting_type', 'hotel_amenities')->orderBy('name')->get();
+            $data['selectedAmenities'] = DB::table('hotels_amenties_fk')->where('hotel_id', $id)->pluck('amenity_id')->map(fn ($v) => (int) $v)->all();
+            $data['gallery'] = DB::table('hotels_images')->where('hotel_id', $id)->orderBy('order')->orderBy('id')->get();
+            $data['translations'] = DB::table('hotels_translations')->where('hotel_id', $id)->get();
+            $data['languages'] = DB::table('languages')->where('status', '1')->orderBy('name')->get();
+            $data['blockedDates'] = DB::table('hotel_room_blocked_dates')->where('hotel_id', $id)->orderBy('blocked_date')->get();
         } elseif ($module === 'tours') {
             $data['types'] = DB::table('tours_types')->orderBy('name')->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
+            $data['inclusionOptions'] = DB::table('tours_inclusions')->orderBy('name')->get();
+            $data['exclusionOptions'] = DB::table('tours_exclusions')->orderBy('name')->get();
+            $data['selectedInclusions'] = DB::table('tours_inclusions_rel')->where('tour_id', $id)->pluck('inclusions_id')->map(fn ($v) => (int) $v)->all();
+            $data['selectedExclusions'] = DB::table('tours_exclusions_rel')->where('tour_id', $id)->pluck('exclusions_id')->map(fn ($v) => (int) $v)->all();
+            $data['gallery'] = DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->get();
+            $data['translations'] = DB::table('tours_translations')->where('tour_id', $id)->get();
+            $data['languages'] = DB::table('languages')->where('status', '1')->orderBy('name')->get();
         } else {
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
+            $data['gallery'] = DB::table('car_images')->where('car_id', $id)->orderBy('sort_order')->orderBy('id')->get();
+            $data['translations'] = DB::table('cars_translations')->where('car_id', $id)->get();
+            $data['languages'] = DB::table('languages')->where('status', '1')->orderBy('name')->get();
         }
 
         return view('admin.inventory.edit', array_merge(compact('module', 'item'), $data));
