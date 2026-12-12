@@ -79,9 +79,11 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
         );
         $amountTotal = $session['amount_total'] ?? null;
         $currency = strtoupper((string) ($session['currency'] ?? ''));
-        $transactionId = (string) ($session['payment_intent'] ?? $session['id'] ?? '');
+        $transactionId = is_string($session['payment_intent'] ?? null)
+            ? (string) $session['payment_intent']
+            : '';
 
-        if ($reference === '' || ! is_numeric($amountTotal) || $transactionId === '' || $currency === '') {
+        if ($reference === '' || ! is_numeric($amountTotal) || ! str_starts_with($transactionId, 'pi_') || $currency === '') {
             return response()->json(['message' => 'The paid Checkout Session is missing booking or payment details.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
