@@ -39,6 +39,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/quotes/cars', [CustomerBookingController::class, 'quoteCar'])
         ->middleware('throttle:10,1')
         ->name('customer.quotes.cars');
+    Route::post('/bookings/hotels/{reference}/pay/stripe', StripeHotelCheckoutController::class)
+        ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.hotels.pay.stripe');
     Route::post('/bookings/{module}', [CustomerBookingController::class, 'store'])
         ->where(['module' => 'flights|hotels|tours|cars'])
         ->middleware('throttle:5,1')
