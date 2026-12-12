@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\CarBooking;
-use App\\Models\\FlightBooking;
-use App\\Models\\HotelBooking;
-use App\\Models\\TourBooking;
-use App\\Notifications\\BookingLifecycleNotification;
-use Illuminate\\Support\\Facades\\Notification;
+use App\Models\CarBooking;
+use App\Models\FlightBooking;
+use App\Models\HotelBooking;
+use App\Models\TourBooking;
+use App\Notifications\BookingLifecycleNotification;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 class BookingLifecycleNotifier
