@@ -68,22 +68,41 @@ define('username', $databaseEnv('DB_USERNAME'));
 define('password', $databaseEnv('DB_PASSWORD'));
 
 
-// Optional MySQL TLS configuration for the legacy PHPTravel PDO/Medoo
-// connections. Use the CA bundle supplied by the database provider.
-define('dbsslca', $databaseEnv('DB_SSL_CA', $databaseEnv('MYSQL_ATTR_SSL_CA')));
-
+// Negotiate encrypted MySQL connections automatically for legacy PHPTravel.
+// Prefer a system-trusted CA bundle when one is available; no extra Laravel
+// Cloud environment variable is required. If the runtime has no CA bundle,
+// request TLS without certificate verification as a compatibility fallback.
 function legacyMysqlPdoOptions(): array
 {
     $options = [];
-    if (defined('PDO::MYSQL_ATTR_SSL_CA') && defined('dbsslca') && dbsslca !== '') {
-        if (!is_file(dbsslca) || !is_readable(dbsslca)) {
-            throw new RuntimeException('The configured MySQL SSL CA file is missing or unreadable.');
-        }
 
-        $options[PDO::MYSQL_ATTR_SSL_CA] = dbsslca;
+    if (!defined('PDO::MYSQL_ATTR_SSL_CA')) {
+        return $options;
+    }
+
+    $caCandidates = [
+        '/etc/ssl/certs/ca-certificates.crt', // Debian / Ubuntu
+        '/etc/ssl/cert.pem',                 // Alpine / BSD
+        '/etc/pki/tls/certs/ca-bundle.crt',  // RHEL / Fedora
+    ];
+
+    $caFile = null;
+    foreach ($caCandidates as $candidate) {
+        if (is_file($candidate) && is_readable($candidate)) {
+            $caFile = $candidate;
+            break;
+        }
+    }
+
+    if ($caFile !== null) {
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
         if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
         }
+    } elseif (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+        // TLS remains requested, but the server certificate cannot be
+        // authenticated without a trusted CA bundle in this runtime.
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
     }
 
     return $options;
