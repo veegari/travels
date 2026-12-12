@@ -29,7 +29,7 @@ if ($dbUrl) {
     $dbPass = $parsed['pass'];
 } else {
     $dbHost = server;
-    $dbPort = 3306;
+    $dbPort = dbport;
     $dbName = dbname;
     $dbUser = username;
     $dbPass = password;
@@ -63,6 +63,7 @@ function openConn() {
             'option' => [
                 PDO::ATTR_TIMEOUT => 5,
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                ...legacyMysqlPdoOptions(),
             ]
         ]);
         return $conn;
