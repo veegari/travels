@@ -66,7 +66,7 @@ class StripeHotelCheckoutTest extends TestCase
             return str_ends_with($request->url(), '/v1/checkout/sessions')
                 && $request['client_reference_id'] === 'HOTEL-123'
                 && $request['metadata[booking_reference]'] === 'HOTEL-123'
-                && $request['line_items[0][price_data][unit_amount]'] === 19800
+                && (string) $request['line_items[0][price_data][unit_amount]'] === '19800'
                 && $request['line_items[0][price_data][currency]'] === 'eur';
         });
 
