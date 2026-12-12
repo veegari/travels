@@ -111,13 +111,18 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             ],
         };
 
-        $validated = $request->validate($rules);
+        $rules['image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];\n        $validated = $request->validate($rules);
         $fields = match ($module) {
             'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','desc','policy','cancellation','status','featured'],
             'tours' => ['name','location','desc','policy','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
             'cars' => ['name','desc','policy','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
         };
         DB::table($module)->where('id', $id)->update(collect($validated)->only($fields)->all());
+        if ($request->hasFile('image')) {
+            $newImage = $request->file('image')->store('inventory/'.$module, 'public');
+            DB::table($module)->where('id', $id)->update(['img' => $newImage]);
+            if (str_starts_with((string) $item->img, 'inventory/')) Storage::disk('public')->delete($item->img);
+        }
 
         return redirect()->route('admin.inventory.edit', [$module, $id])->with('status', 'Inventory details saved.');
     }
