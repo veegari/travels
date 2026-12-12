@@ -143,6 +143,7 @@ class HotelSupplierBookingTest extends TestCase
         $retried = $service->retryFailedBooking($reference);
 
         $this->assertSame('failed', $failed['supplier_booking_status']);
+        $this->assertSame('pending', $failed['booking_status']);
         $this->assertSame('confirmed', $retried['supplier_booking_status']);
         $this->assertSame($reference, FakeHotelBookingSupplier::$calls[0]['key']);
         $this->assertSame($reference, FakeHotelBookingSupplier::$calls[1]['key']);
