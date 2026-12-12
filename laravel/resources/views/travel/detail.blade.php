@@ -20,6 +20,13 @@
                 <div class="detail-cover">
                     <img src="{{ !empty($item->img) ? (str_starts_with((string) $item->img, 'inventory/') ? asset('storage/'.$item->img) : asset('uploads/'.$item->img)) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
                 </div>
+                @if($item->gallery->isNotEmpty())
+                    <div class="row g-2 mt-2 mb-3">
+                        @foreach($item->gallery as $galleryImage)
+                            <div class="col-4 col-md-3"><img class="img-fluid rounded" style="width:100%;height:110px;object-fit:cover" src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? asset('storage/'.$galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} gallery image" loading="lazy"></div>
+                        @endforeach
+                    </div>
+                @endif
                 <div class="detail-copy">
                     <h2>About this {{ $module === 'cars' ? 'vehicle' : rtrim($module, 's') }}</h2>
                     @if($module === 'tours')
