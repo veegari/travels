@@ -143,3 +143,12 @@
 .result-details-link{margin-top:12px;padding:10px 13px;font-size:10px}
 @media(max-width:850px){.detail-layout{grid-template-columns:1fr}.detail-sidebar{position:static}}
 @media(max-width:600px){.detail-cover{height:220px}.detail-copy{padding:19px}.detail-sidebar{padding:19px}}
+
+.detail-booking-form{margin-top:18px;padding-top:18px;border-top:1px solid #edf0f3}
+.detail-booking-form h3{font:800 14px var(--font-display);color:#0b2443;margin:16px 0 10px}
+.detail-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-form-grid label{display:grid;gap:5px;color:#526174;font-size:10px;font-weight:800}
+.detail-form-grid input,.detail-form-grid select{width:100%;min-width:0;min-height:40px;border:1px solid #dfe4ea;border-radius:6px;padding:8px;background:#fff;color:#25364b;font:inherit;font-size:11px}
+.detail-address{grid-column:1/-1}
+.detail-booking-form[hidden]{display:none}
+@media(max-width:520px){.detail-form-grid{grid-template-columns:1fr}.detail-address{grid-column:auto}}
