@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
-class StripeWebhookController extends \\Illuminate\\Routing\\Controller
+class StripeWebhookController extends \Illuminate\Routing\Controller
 {
     public function __invoke(Request $request, HotelSupplierBookingService $bookings): JsonResponse
     {
