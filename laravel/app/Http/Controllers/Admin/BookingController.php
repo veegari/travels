@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\FlightBooking;
 use App\Repositories\LegacyBookingRepository;
 use App\Services\HotelSuppliers\HotelSupplierBookingService;
@@ -16,7 +15,7 @@ use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
 
-class BookingController extends Controller
+class BookingController extends \Illuminate\Routing\Controller
 {
     public function index(Request $request, LegacyBookingRepository $bookings): View
     {
@@ -74,6 +73,7 @@ class BookingController extends Controller
             'bookingData' => $this->bookingData($booking),
             'userData' => $this->decodeArray($booking->user_data ?? null),
             'guestData' => $this->decodeArray($booking->guest ?? null),
+            'canRetry' => Gate::allows('update', $booking),
         ]);
     }
 
