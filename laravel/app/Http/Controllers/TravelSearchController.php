@@ -113,7 +113,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                     ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
                     ->where('hotels_rooms.hotel_id', $hotel->id)
                     ->where('hotels_rooms.status', '1')
-                    ->where('hotels_rooms.room_desc', 'Tanzania Wild Camps managed inventory category.')
+                    ->where('hotels_rooms.room_desc', 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.')
                     ->where('hotels_settings.setting_type', 'rooms_type')
                     ->select('hotels_rooms.*', 'hotels_settings.name as room_name')
                     ->get();
