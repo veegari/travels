@@ -32,6 +32,14 @@
                     <div class="col-sm-6"><div class="detail-label">Confirmation / PNR</div><div class="detail-value">{{ $booking->pnr ?: 'Not assigned' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Travel / stay start</div><div class="detail-value">{{ $booking->checkin ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Travel / stay end</div><div class="detail-value">{{ $booking->checkout ?: '—' }}</div></div>
+                    @if ($module === 'cars')
+                        <div class="col-sm-6"><div class="detail-label">Car pickup date</div><div class="detail-value">{{ $bookingData['pickup_date'] ?? $bookingData['date'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="detail-label">Car return date</div><div class="detail-value">{{ $bookingData['return_date'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="detail-label">Rental duration</div><div class="detail-value">{{ $bookingData['rental_days'] ?? '—' }} day(s)</div></div>
+                    @elseif ($module === 'hotels' && ($bookingData['managed_inventory'] ?? false))
+                        <div class="col-sm-6"><div class="detail-label">Room category</div><div class="detail-value">{{ $bookingData['room_type'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="detail-label">Rooms reserved</div><div class="detail-value">{{ $bookingData['rooms'] ?? '—' }}</div></div>
+                    @endif
                     <div class="col-sm-6"><div class="detail-label">Total</div><div class="detail-value">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Booking owner ID</div><div class="detail-value">{{ $booking->user_id }}</div></div>
                 </div>
