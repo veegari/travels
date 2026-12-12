@@ -121,9 +121,9 @@
                     <div class="col-12 text-end"><button class="btn btn-outline-dark">Create contract</button></div>
                 </form>
             </div>
-            <div class="table-responsive mb-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Supplier</th><th>Year</th><th>Currency</th><th>Status</th></tr></thead><tbody>
-            @forelse($contracts as $contract)<tr><td>{{ $contract->contract_name }}</td><td>{{ $contract->supplier_name }}</td><td>{{ $contract->contract_year }}</td><td>{{ $contract->currency }}</td><td><span class="pill {{ $contract->status === 'active' ? 'pill-success' : 'pill-warning' }}">{{ ucfirst($contract->status) }}</span></td></tr>
-            @empty<tr><td colspan="5" class="muted text-center py-3">No contracts created yet.</td></tr>@endforelse
+            <div class="table-responsive mb-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Supplier</th><th>Year</th><th>Currency</th><th>Status</th><th>Update</th></tr></thead><tbody>
+            @forelse($contracts as $contract)<tr><td>{{ $contract->contract_name }}</td><td>{{ $contract->supplier_name }}</td><td>{{ $contract->contract_year }}</td><td>{{ $contract->currency }}</td><td><span class="pill {{ $contract->status === 'active' ? 'pill-success' : 'pill-warning' }}">{{ ucfirst($contract->status) }}</span></td><td><form method="POST" action="{{ route('admin.inventory.contracts.update',$contract->id) }}" class="d-flex gap-2">@csrf @method('PUT')<select class="form-select form-select-sm" name="status"><option value="draft" @selected($contract->status==='draft')>Draft</option><option value="active" @selected($contract->status==='active')>Active</option><option value="expired" @selected($contract->status==='expired')>Expired</option></select><button class="btn btn-sm btn-outline-dark">Save</button></form></td></tr>
+            @empty<tr><td colspan="6" class="muted text-center py-3">No contracts created yet.</td></tr>@endforelse
             </tbody></table></div>
             <form method="POST" action="{{ route('admin.inventory.rates.store',$item->id) }}" class="row g-3 align-items-end">
                 @csrf
@@ -137,9 +137,20 @@
                 <div class="col-md-3"><label class="form-label">Notes</label><input class="form-control" name="notes"></div>
                 <div class="col-12 text-end"><button class="btn btn-primary">Add rate line</button></div>
             </form>
-            <div class="table-responsive mt-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Season / period</th><th>Rate type</th><th>Amount</th><th>Currency / unit</th></tr></thead><tbody>
-            @forelse($rates as $rate)<tr><td>{{ $rate->contract_name }}<div class="small muted">{{ $rate->contract_year }} · {{ $rate->contract_status }}</div></td><td>{{ $rate->season_name }}<div class="small muted">{{ $rate->period_label }}</div></td><td>{{ $rate->rate_label }}</td><td>{{ number_format((float)$rate->rate_amount,2) }}</td><td>{{ $rate->currency }} · {{ $rate->rate_unit }}</td></tr>
-            @empty<tr><td colspan="5" class="muted text-center py-3">No rack-rate lines configured.</td></tr>@endforelse
+            <div class="table-responsive mt-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Season / period</th><th>Rate type</th><th>Amount</th><th>Currency / unit</th><th>Save</th></tr></thead><tbody>
+            @forelse($rates as $rate)<tr>
+                <td>{{ $rate->contract_name }}<div class="small muted">{{ $rate->contract_year }} · {{ $rate->contract_status }}</div></td>
+                <td colspan="4"><form method="POST" action="{{ route('admin.inventory.rates.update',[$item->id,$rate->id]) }}" id="rate-form-{{ $rate->id }}" class="row g-2">@csrf @method('PUT')
+                    <div class="col-md-3"><input class="form-control form-control-sm" name="season_name" value="{{ $rate->season_name }}" required></div>
+                    <div class="col-md-3"><input class="form-control form-control-sm" name="period_label" value="{{ $rate->period_label }}" pattern="[0-9]{1,2} [A-Za-z]{3} - [0-9]{1,2} [A-Za-z]{3}" required></div>
+                    <div class="col-md-3"><select class="form-select form-select-sm" name="rate_label">@foreach(['Single room','Double sharing','Third person sharing'] as $label)<option @selected($rate->rate_label===$label)>{{ $label }}</option>@endforeach</select></div>
+                    <div class="col-md-3"><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="rate_amount" value="{{ $rate->rate_amount }}" required></div>
+                    <div class="col-md-4"><input class="form-control form-control-sm" name="currency" value="{{ $rate->currency }}" maxlength="3" required></div>
+                    <div class="col-md-4"><input class="form-control form-control-sm" name="rate_unit" value="{{ $rate->rate_unit }}" required></div>
+                    <div class="col-md-4"><input class="form-control form-control-sm" name="notes" value="{{ $rate->notes }}"></div>
+                </form></td><td><button form="rate-form-{{ $rate->id }}" class="btn btn-sm btn-outline-dark">Save</button></td>
+            </tr>
+            @empty<tr><td colspan="6" class="muted text-center py-3">No rack-rate lines configured.</td></tr>@endforelse
             </tbody></table></div>
         </section>
     @endif
