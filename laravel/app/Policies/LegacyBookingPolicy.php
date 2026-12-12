@@ -66,6 +66,6 @@ class LegacyBookingPolicy
         return is_object($permissions)
             && isset($permissions->bookings)
             && is_object($permissions->bookings)
-            && isset($permissions->bookings->{$permission});
+            && ($permissions->bookings->{$permission} ?? false) === true;
     }
 }
