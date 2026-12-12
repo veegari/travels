@@ -25,7 +25,7 @@
                 @if ($recentBookings->isEmpty())
                     <p class="pt-muted mb-0">Your bookings will appear here after you make a reservation.</p>
                 @else
-                    <div class="table-responsive">
+                    <div class="d-none d-lg-block table-responsive">
                         <table class="table align-middle mb-0">
                             <thead><tr><th>Reference</th><th>Service</th><th>Booking status</th><th>Payment</th><th class="text-end">Amount</th><th></th></tr></thead>
                             <tbody>
@@ -42,6 +42,22 @@
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+                    <div class="d-lg-none d-grid gap-3">
+                        @foreach ($recentBookings as $booking)
+                            @php($module = $booking->getTable() === 'flights_bookings' ? 'flights' : ($booking->getTable() === 'hotels_bookings' ? 'hotels' : ($booking->getTable() === 'tours_bookings' ? 'tours' : 'cars')))
+                            <article class="border rounded-3 p-3">
+                                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                                    <div><div class="small pt-muted">{{ ucfirst($module) }}</div><div class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</div></div>
+                                    <div class="fw-semibold text-nowrap">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <span class="badge-soft">{{ ucfirst($booking->booking_status ?? 'Pending') }}</span>
+                                    <span class="badge-soft">Payment: {{ ucfirst($booking->payment_status ?? 'Unknown') }}</span>
+                                </div>
+                                <a class="btn btn-outline-dark w-100" href="{{ route('customer.bookings.show', [$module, $booking->booking_ref_no]) }}">View booking details</a>
+                            </article>
+                        @endforeach
                     </div>
                 @endif
             </section>
