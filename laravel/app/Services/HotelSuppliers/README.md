@@ -5,11 +5,12 @@ This directory is the extension point for external hotel-provider APIs.
 For each external provider:
 
 1. Add a class implementing `App\Contracts\HotelSupplier`.
-2. Implement `details(array $criteria): array` and `book(array $bookingData): array`.
+2. Implement `details(array $criteria): array` and `book(array $bookingData, string $idempotencyKey): array`.
 3. `details()` must return a normalized array with `hotel` and `rooms` keys. Each room contains an `id`, `name` and `options` array. Each option contains its native `id`, total-stay `price`, `currency` and original `booking_data` array. The hotel object should include `id`, `name`, `city`, `country`, `address`, `stars`, `phone`, `email`, `website`, `image` and `location_cords` when supplied by the provider.
-4. Put provider-specific HTTP calls, authentication, timeouts and response mapping in that adapter.
-5. Register the adapter in `config/hotel_suppliers.php`; keep it disabled until credentials and integration tests are ready.
-6. Store provider credentials in environment variables, never in source control.
+4. `book()` must use the supplied stable idempotency key with the provider whenever supported. Return a normalized `status` of `confirmed`, `pending` or `failed`, and optional `pnr`, `raw_response` and `error` fields. Only return `failed` when the provider definitively rejected the reservation; uncertain timeouts must throw so the platform records an unknown outcome.
+5. Put provider-specific HTTP calls, authentication, timeouts and response mapping in that adapter.
+6. Register the adapter in `config/hotel_suppliers.php`; keep it disabled until credentials and integration tests are ready.
+7. Store provider credentials in environment variables, never in source control.
 
 Preserve the provider's native hotel, room, rate and offer identifiers, together
 with the original booking payload in the quote snapshot. The booking adapter
@@ -33,8 +34,10 @@ applies the configured hotel markup and issues a customer-bound encrypted quote.
 At booking creation the quote is revalidated by fetching the offer again and
 comparing its price, room/rate identifiers and supplier booking payload.
 
-The `book()` contract is an extension point only: this milestone does not yet
-submit provider bookings or change the payment lifecycle. That requires a
-separate supplier-booking/payment orchestration milestone.
+The `HotelSupplierBookingService` coordinates payment and provider booking. A trusted payment-gateway integration must call `confirmPayment()` only after independently verifying the gateway event. It checks the paid amount and currency against the saved booking, records the transaction, marks payment as paid and submits the native provider payload.
+
+The platform booking reference is passed as the supplier idempotency key and remains stable across attempts. Repeated payment callbacks do not submit the provider booking twice. Provider outcomes are stored as `confirmed`, `pending`, `failed` or `unknown`; ambiguous timeouts are never automatically retried. Only definitive provider rejections can use `retryFailedBooking()`, with the same idempotency key. Unknown outcomes require manual/provider reconciliation first.
+
+Payment remains `paid` if a supplier rejects or cannot confirm the reservation; refund handling is a separate payment workflow and is not automated here. No public payment callback route is added until a concrete gateway integration can verify signatures and settlement details.
 
 No external hotel supplier is enabled by default.
