@@ -9,7 +9,7 @@
 <div class="container pt-auth-wrap">
     <section class="pt-card pt-auth-card">
         <div class="text-center mb-4">
-            <div class="pt-auth-logo mb-2"><span class="pt-brand-mark">P</span> {{ config('app.name', 'PHPTravel') }}</div>
+            <div class="pt-auth-logo mb-2"><span class="pt-brand-mark">U</span> {{ config('app.name', 'Umepata') }}</div>
             <div class="pt-eyebrow mb-2">Get started</div>
             <h1 class="pt-title mb-2">Create your account</h1>
             <p class="pt-muted mb-0">A few details and you’ll be ready to plan your next trip.</p>
