@@ -18,7 +18,8 @@ class ModuleSupplierRegistry
         }
 
         $key = strtolower(trim($supplier));
-        $definition = config("{$this->configFile($module)}.providers.{$key}");
+        $configFile = $this->configFile($module);
+        $definition = config($configFile.'.providers.'.$key);
         if (! is_array($definition) || empty($definition['enabled'])) {
             throw new LogicException("The {$module} supplier [{$key}] is not configured or enabled.");
         }
