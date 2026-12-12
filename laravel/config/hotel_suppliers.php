@@ -17,7 +17,7 @@ return [
     'providers' => [
         // 'provider_key' => [
         //     'enabled' => (bool) env('HOTEL_PROVIDER_KEY_ENABLED', false),
-        //     'adapter' => App\\Services\\HotelSuppliers\\ProviderKeyHotelSupplier::class,
+        //     'adapter' => App\Services\HotelSuppliers\ProviderKeyHotelSupplier::class,
         //     'base_url' => env('HOTEL_PROVIDER_KEY_BASE_URL'),
         //     'api_key' => env('HOTEL_PROVIDER_KEY_API_KEY'),
         //     'api_secret' => env('HOTEL_PROVIDER_KEY_API_SECRET'),
