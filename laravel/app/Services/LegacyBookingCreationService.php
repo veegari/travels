@@ -80,7 +80,16 @@ class LegacyBookingCreationService
         }
 
         $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
-        $attributes['module_type'] = $module;\n        if ($module === 'hotels') {\n            $attributes['vat'] ??= '';\n            $attributes['tax'] ??= '';\n            $attributes['gst'] ??= 0;\n        }\n        if (in_array($module, ['tours', 'cars'], true)) {\n            $attributes['redirect'] ??= '';\n            $attributes['booking_additional_notes'] ??= '';\n        }
+        $attributes['module_type'] = $module;
+        if ($module === 'hotels') {
+            $attributes['vat'] ??= '';
+            $attributes['tax'] ??= '';
+            $attributes['gst'] ??= 0;
+        }
+        if (in_array($module, ['tours', 'cars'], true)) {
+            $attributes['redirect'] ??= '';
+            $attributes['booking_additional_notes'] ??= '';
+        }
         $attributes['booking_ref_no'] = $this->newReference();
         $attributes['booking_date'] = now()->toDateString();
         $attributes['booking_status'] = 'pending';
@@ -93,7 +102,13 @@ class LegacyBookingCreationService
             'email' => $customer->email,
             'phone' => $customer->phone,
         ], JSON_THROW_ON_ERROR);
-        $attributes['guest'] = json_encode($guests, JSON_THROW_ON_ERROR);\n\n        foreach (['booking_data', 'routes', 'room_data'] as $jsonField) {\n            if (isset($attributes[$jsonField]) && (is_array($attributes[$jsonField]) || is_object($attributes[$jsonField]))) {\n                $attributes[$jsonField] = json_encode($attributes[$jsonField], JSON_THROW_ON_ERROR);\n            }\n        }
+        $attributes['guest'] = json_encode($guests, JSON_THROW_ON_ERROR);
+
+        foreach (['booking_data', 'routes', 'room_data'] as $jsonField) {
+            if (isset($attributes[$jsonField]) && (is_array($attributes[$jsonField]) || is_object($attributes[$jsonField]))) {
+                $attributes[$jsonField] = json_encode($attributes[$jsonField], JSON_THROW_ON_ERROR);
+            }
+        }
 
         if (in_array($module, ['hotels', 'tours', 'cars'], true)) {
             $attributes = array_merge($attributes, $contact);
