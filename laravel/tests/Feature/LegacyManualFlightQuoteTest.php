@@ -121,7 +121,7 @@ class LegacyManualFlightQuoteTest extends TestCase
         $this->assertSame('Precision Air', $result['quote']['item_name']);
         $payload = app(BookingQuoteService::class)->resolve($result['quote_token'], 'flights', 'flight-customer');
         $this->assertSame('legacy_manual_flights', $payload['record']['booking_data']['source']);
-        $this->assertSame(12, $payload['record']['routes']['segments'][0][0]['flight_id']);
+        $this->assertSame(12, $payload['record']['routes']['segments'][0]['flight_id']);
     }
 
     public function test_manual_flight_quote_is_rejected_if_fare_changes_before_revalidation(): void
