@@ -84,13 +84,12 @@ class HotelbedsHotelSupplierTest extends TestCase
 
     public function test_bookable_rate_submits_holder_and_named_paxes_and_returns_supplier_reference(): void
     {
-        Http::fake([
-            'api-mtls.test.hotelbeds/hotel-api/1.0/bookings' => Http::response([
-                'booking' => [
-                    'reference' => 'HBX-BOOKING-123',
-                    'status' => 'CONFIRMED',
-                ],
-            ], 200));
+        Http::fake(fn () => Http::response([
+            'booking' => [
+                'reference' => 'HBX-BOOKING-123',
+                'status' => 'CONFIRMED',
+            ],
+        ], 200));
 
         $result = app(HotelbedsHotelSupplier::class)->book([
             'rate_key' => 'hb-rate-key-123',
