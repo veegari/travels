@@ -56,7 +56,7 @@ class TravelDetailController extends \Illuminate\Routing\Controller
         $tour->type_name = $tour->tour_type ? DB::table('tours_types')->where('id', $tour->tour_type)->value('name') : null;
         $tour->images = DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->pluck('img');
         $tour->inclusions = DB::table('tours_inclusions_rel')
-            ->join('tours_inclusions', 'tours_inclusions.exclusions_id', '=', 'tours_inclusions_rel.inclusions_id')
+            ->join('tours_inclusions', 'tours_inclusions.inclusions_id', '=', 'tours_inclusions_rel.inclusions_id')
             ->where('tours_inclusions_rel.tour_id', $id)->pluck('tours_inclusions.name');
         $tour->exclusions = DB::table('tours_exclusions_rel')
             ->join('tours_exclusions', 'tours_exclusions.exclusions_id', '=', 'tours_exclusions_rel.exclusions_id')
