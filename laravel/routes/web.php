@@ -25,6 +25,10 @@ Route::middleware('guest')->group(function (): void {
         ->middleware('throttle:3,1')
         ->name('customer.signup.submit');
 
+    Route::post('/resend-activation', [CustomerAccountController::class, 'resendActivation'])
+        ->middleware('throttle:3,1')
+        ->name('customer.activation.resend');
+
     Route::get('/signup_success', [CustomerAccountController::class, 'signupSuccess'])
         ->name('customer.signup.success');
 });
