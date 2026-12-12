@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
 use App\Services\HotelSuppliers\HotelSupplierBookingService;
+use App\Services\ModuleSuppliers\ModuleSupplierBookingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use InvalidArgumentException;
@@ -11,7 +12,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class StripeWebhookController extends \Illuminate\Routing\Controller
 {
-    public function __invoke(Request $request, HotelSupplierBookingService $bookings): JsonResponse
+    public function __invoke(
+        Request $request,
+        HotelSupplierBookingService $hotelBookings,
+        ModuleSupplierBookingService $moduleBookings,
+    ): JsonResponse
     {
         $payload = $request->getContent();
         $signature = (string) $request->header('Stripe-Signature', '');
@@ -60,14 +65,23 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
             return response()->json(['message' => 'The paid Checkout Session is missing booking or payment details.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $module = strtolower((string) ($session['metadata']['module'] ?? 'hotels'));
+        if (! in_array($module, ['hotels', 'flights', 'tours', 'cars'], true)) {
+            return response()->json(['message' => 'The Checkout Session module is invalid.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $payment = [
+            'verified' => true,
+            'gateway' => 'stripe',
+            'transaction_id' => $transactionId,
+            'amount' => $this->majorAmount((int) $amountTotal, $currency),
+            'currency' => $currency,
+        ];
+
         try {
-            $result = $bookings->confirmPayment($reference, [
-                'verified' => true,
-                'gateway' => 'stripe',
-                'transaction_id' => $transactionId,
-                'amount' => $this->majorAmount((int) $amountTotal, $currency),
-                'currency' => $currency,
-            ]);
+            $result = $module === 'hotels'
+                ? $hotelBookings->confirmPayment($reference, $payment)
+                : $moduleBookings->confirmPayment($module, $reference, $payment);
         } catch (InvalidArgumentException $exception) {
             // 4xx responses stop Stripe retrying a permanently invalid mapping.
             return response()->json(['message' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
