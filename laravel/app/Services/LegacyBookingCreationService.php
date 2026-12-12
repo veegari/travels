@@ -147,7 +147,7 @@ class LegacyBookingCreationService
     {
         $required = match ($module) {
             'flights' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'booking_data', 'routes'],
-            'hotels' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email', 'hotel_website', 'hotel_address', 'stars', 'room_data', 'location', 'location_cords', 'hotel_img', 'child_ages', 'checkin', 'checkout'],
+            'hotels' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email', 'hotel_website', 'hotel_address', 'stars', 'room_data', 'location', 'location_cords', 'hotel_img', 'checkin', 'checkout'],
             'tours' => ['tours_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'tours_name', 'tour_type', 'tour_img', 'tour_location', 'tour_latitude', 'tour_longitude', 'tour_stars'],
             'cars' => ['car_id', 'price_markup', 'actual_price', 'currency_original', 'currency_markup', 'supplier', 'cars_name', 'car_img', 'car_location', 'car_stars'],
         };
