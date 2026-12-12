@@ -350,8 +350,8 @@ class LegacyManualQuoteService
 
         return ['quote_token' => $token, 'quote' => $built['pricing'] + [
             'module' => 'flights',
-            'item_name' => $built['record']['routes']['segments'][0][0]['airline'] ?? 'Flight',
-            'item_id' => $built['record']['routes']['segments'][0][0]['flight_id'],
+            'item_name' => $built['record']['routes']['segments'][0]['airline'] ?? 'Flight',
+            'item_id' => $built['record']['routes']['segments'][0]['flight_id'],
             'date' => $input['departure_date'],
         ]];
     }
