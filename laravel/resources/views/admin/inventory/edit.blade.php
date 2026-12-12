@@ -89,6 +89,7 @@
                     <div class="col-md-5"><label class="form-label">Room category</label><select class="form-select" name="room_type_id">@foreach($roomTypes as $type)<option value="{{ $type->id }}" @selected($room->room_type_id==$type->id)>{{ $type->name }}</option>@endforeach</select></div>
                     <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="{{ $room->room_quantity }}"></div>
                     <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1" @selected($room->status==='1')>Active</option><option value="0" @selected($room->status==='0')>Hidden</option></select></div>
+                    <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}" @checked(in_array((int)$amenity->id, $room->amenity_ids, true))> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div></div>
                     <div class="col-md-2"><button class="btn btn-outline-dark w-100">Save room</button></div>
                 </form>
                 <form method="POST" action="{{ route('admin.inventory.rooms.blocked-dates.store', [$item->id, $room->id]) }}" class="row g-2 align-items-end mb-3 ps-2">
@@ -111,6 +112,7 @@
                 <div class="col-md-5"><label class="form-label">Add room category</label><select class="form-select" name="room_type_id" required><option value="">Choose category</option>@foreach($roomTypes as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="1" required></div>
                 <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1">Active</option><option value="0">Hidden</option></select></div>
+                <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}"> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div></div>
                 <div class="col-md-2"><button class="btn btn-primary w-100">Add room</button></div>
             </form>
         </section>
