@@ -43,7 +43,7 @@
             <section class="pt-card pt-content mb-4">
                 <h2 class="h5 fw-bold mb-3">Reservation details</h2>
                 <div class="row g-3">
-                    <div class="col-sm-6"><div class="pt-muted small">Booking date</div><div class="fw-semibold">{{ $booking->booking_date ? IlluminateSupportCarbon::parse($booking->booking_date)->format('d M Y') : '—' }}</div></div>
+                    <div class="col-sm-6"><div class="pt-muted small">Booking date</div><div class="fw-semibold">{{ $booking->booking_date ? date('d M Y', strtotime($booking->booking_date)) : '—' }}</div></div>
                     <div class="col-sm-6"><div class="pt-muted small">Reference</div><div class="fw-semibold">{{ $booking->booking_ref_no }}</div></div>
                     <div class="col-sm-6"><div class="pt-muted small">Service</div><div class="fw-semibold">{{ ucfirst($module) }}</div></div>
                     <div class="col-sm-6"><div class="pt-muted small">Supplier</div><div class="fw-semibold">{{ $booking->supplier ?: '—' }}</div></div>
