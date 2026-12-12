@@ -43,6 +43,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/inventory/{module}', [ManagedInventoryController::class, 'index'])->where('module', 'hotels|tours|cars')->name('inventory.index');
     Route::get('/inventory/{module}/{id}', [ManagedInventoryController::class, 'edit'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.edit');
     Route::put('/inventory/{module}/{id}', [ManagedInventoryController::class, 'update'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.update');
+    Route::post('/inventory/tours/{tourId}/itinerary', [ManagedInventoryController::class, 'storeItinerary'])->whereNumber('tourId')->name('inventory.tours.itinerary.store');
     Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
