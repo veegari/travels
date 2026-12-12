@@ -17,7 +17,7 @@ return [
     'providers' => [
         'hotelbeds' => [
             'enabled' => (bool) env('HOTELBEDS_ENABLED', false),
-            'adapter' => App\\Services\\HotelSuppliers\\HotelbedsHotelSupplier::class,
+            'adapter' => App\Services\HotelSuppliers\HotelbedsHotelSupplier::class,
             'base_url' => env('HOTELBEDS_BASE_URL', 'https://api-mtls.test.hotelbeds.com'),
             'api_key' => env('HOTELBEDS_API_KEY'),
             'api_secret' => env('HOTELBEDS_API_SECRET'),
