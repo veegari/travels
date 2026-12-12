@@ -34,7 +34,19 @@ class BookingQuoteService
         ], JSON_THROW_ON_ERROR));
     }
 
-    public function claim(string $token, string $module, string|int $userId): array\n    {\n        $quote = $this->resolve($token, $module, $userId);\n        $key = 'booking-quote-claimed:'.hash('sha256', $token);\n\n        if (! Cache::add($key, true, now()->addMinutes(30))) {\n            throw new InvalidArgumentException('This booking quote has already been used. Please request a fresh quote.');\n        }\n\n        return $quote;\n    }\n\n    public function resolve(string $token, string $module, string|int $userId): array
+    public function claim(string $token, string $module, string|int $userId): array
+    {
+        $quote = $this->resolve($token, $module, $userId);
+        $key = 'booking-quote-claimed:'.hash('sha256', $token);
+
+        if (! Cache::add($key, true, now()->addMinutes(30))) {
+            throw new InvalidArgumentException('This booking quote has already been used. Please request a fresh quote.');
+        }
+
+        return $quote;
+    }
+
+    public function resolve(string $token, string $module, string|int $userId): array
     {
         try {
             $payload = json_decode(Crypt::decryptString($token), true, 512, JSON_THROW_ON_ERROR);
