@@ -66,10 +66,22 @@ class StripeHotelCheckoutController extends \Illuminate\Routing\Controller
             abort(422, 'The saved booking total or currency is invalid.');
         }
 
-        $minorAmount = (int) round($amount * (in_array($currency, [
+        $zeroDecimal = [
             'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
             'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
-        ], true) ? 1 : (in_array($currency, ['BHD', 'JOD', 'KWD', 'OMR', 'TND'], true) ? 1000 : 100)));
+        ];
+        $threeDecimal = ['BHD', 'JOD', 'KWD', 'OMR', 'TND'];
+        $wholeUnitTwoDecimal = ['ISK', 'UGX'];
+        $precision = in_array($currency, $zeroDecimal, true) || in_array($currency, $wholeUnitTwoDecimal, true)
+            ? 0
+            : (in_array($currency, $threeDecimal, true) ? 3 : 2);
+        if (abs($amount - round($amount, $precision)) > 0.00001) {
+            abort(422, 'The saved booking total uses an unsupported fractional amount for this Stripe currency.');
+        }
+        $multiplier = in_array($currency, $zeroDecimal, true)
+            ? 1
+            : (in_array($currency, $threeDecimal, true) ? 1000 : 100);
+        $minorAmount = (int) round($amount * $multiplier);
 
         $attempt = (int) ($data['stripe_checkout_attempts'] ?? 0) + 1;
         $bookingUrl = route('customer.bookings.show', [
