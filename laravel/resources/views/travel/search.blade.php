@@ -72,6 +72,7 @@
                             <small>Pickup: {{ $item->airport_code }}</small>
                         @endif
                         <span class="result-availability">{{ $module === 'hotels' ? 'Inventory checked for your dates' : 'Listed in our catalogue' }}</span>
+                        <a class="results-primary result-details-link" href="{{ route('travel.detail', [$module, $item->id]) }}">View details <span>↗</span></a>
                     </div>
                 </article>
             @empty
