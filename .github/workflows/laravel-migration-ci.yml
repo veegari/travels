@@ -27,10 +27,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.composer/cache
-          key: \${{ runner.os }}-composer-\${{ hashFiles('laravel/composer.json') }}
+          key: ${{ runner.os }}-composer-\${{ hashFiles('laravel/composer.json') }}
           restore-keys: \${{ runner.os }}-composer-
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Prepare local environment file for Laravel tests
+        run: cp .env.example .env
       - run: php artisan test
       - name: Lint Laravel console routes
         run: php -l routes/console.php
