@@ -50,8 +50,12 @@ class ManagedHotelReservationService
 
             $fresh = $this->build($request, true, $room);
             $oldRecord = $quote['record'] ?? [];
-            foreach (['price_original', 'price_markup', 'currency_original', 'hotel_id', 'room_data'] as $field) {
-                if ((string) ($oldRecord[$field] ?? '') !== (string) ($fresh['record'][$field] ?? '')) {
+            foreach (['price_original', 'price_markup', 'currency_original', 'hotel_id', 'room_data', 'booking_data'] as $field) {
+                $oldValue = $oldRecord[$field] ?? null;
+                $newValue = $fresh['record'][$field] ?? null;
+                $oldValue = is_array($oldValue) ? json_encode($oldValue) : (string) $oldValue;
+                $newValue = is_array($newValue) ? json_encode($newValue) : (string) $newValue;
+                if ($oldValue !== $newValue) {
                     throw new InvalidArgumentException('The room rate, selection or availability has changed. Please request a fresh quote.');
                 }
             }
@@ -133,7 +137,7 @@ class ManagedHotelReservationService
 
         $start = CarbonImmutable::createFromFormat('!Y-m-d', $request['checkin']);
         $end = CarbonImmutable::createFromFormat('!Y-m-d', $request['checkout']);
-        if (! $start || ! $end || ! $end->isAfter($start) || $end->year !== $start->year || $end->isPast()) {
+        if (! $start || ! $end || ! $end->isAfter($start) || $end->year !== $start->year || $start->toDateString() < now()->toDateString()) {
             throw new InvalidArgumentException('Choose a valid stay within one calendar year, starting today or later.');
         }
 
@@ -340,7 +344,7 @@ class ManagedHotelReservationService
         }
         foreach (['checkin', 'checkout'] as $field) {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', (string) ($input[$field] ?? ''));
-            if (! $date || $date->format('Y-m-d') !== (string) $input[$field]) {
+            if (! $date || $date->format('Y-m-d') !== (string) $input[$field] || $date->toDateString() < now()->toDateString()) {
                 throw new InvalidArgumentException('Choose valid check-in and check-out dates.');
             }
         }
