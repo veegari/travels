@@ -30,16 +30,18 @@ class StripeRefundService
                 throw new InvalidArgumentException('The booking could not be found.');
             }
             $data = $this->data($booking);
-            if (($data['cancellation_status'] ?? '') !== 'confirmed'
-                || (string) $booking->payment_status !== 'paid'
-                || strtolower((string) $booking->payment_gateway) !== 'stripe'
-                || ! str_starts_with((string) $booking->transaction_id, 'pi_')) {
-                throw new InvalidArgumentException('A paid Stripe booking with confirmed cancellation is required before refund.');
+            if (($data['cancellation_status'] ?? '') !== 'confirmed') {
+                throw new InvalidArgumentException('A confirmed cancellation is required before refund.');
             }
 
             $state = (string) ($data['refund_status'] ?? 'not_requested');
             if (in_array($state, ['processing', 'succeeded', 'unknown'], true)) {
                 return ['submit' => false, 'booking' => $booking, 'state' => $state];
+            }
+            if ((string) $booking->payment_status !== 'paid'
+                || strtolower((string) $booking->payment_gateway) !== 'stripe'
+                || ! str_starts_with((string) $booking->transaction_id, 'pi_')) {
+                throw new InvalidArgumentException('A paid Stripe booking is required before refund.');
             }
             if (! in_array($state, ['eligible', 'not_requested'], true)) {
                 throw new InvalidArgumentException('The refund is not eligible for processing.');
