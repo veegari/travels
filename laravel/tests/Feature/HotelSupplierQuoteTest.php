@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Contracts\\HotelSupplier;
-use App\\Models\\LegacyUser;
-use App\\Services\\HotelSuppliers\\HotelSupplierQuoteService;
-use App\\Services\\BookingQuoteService;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use App\Contracts\HotelSupplier;
+use App\Models\LegacyUser;
+use App\Services\HotelSuppliers\HotelSupplierQuoteService;
+use App\Services\BookingQuoteService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class HotelSupplierQuoteTest extends TestCase
 {
