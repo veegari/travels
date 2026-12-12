@@ -73,6 +73,7 @@ class LegacyBookingCreationService
         LegacyUser $customer,
         array $contact,
         array $guests,
+        array $bookingDetails = [],
     ): LegacyBooking {
         if (! isset(self::MODELS[$module]) || (string) $customer->status !== '1' || $customer->user_type !== 'Customer') {
             throw new InvalidArgumentException('Only active customer accounts can create bookings.');
@@ -80,6 +81,20 @@ class LegacyBookingCreationService
 
         $quote = $this->quotes->claim($quoteToken, $module, (string) $customer->user_id);
         $record = $quote['record'];
+
+        $expectedGuests = (int) ($record['adults'] ?? 0)
+            + (int) ($record['childs'] ?? 0)
+            + (int) ($record['infants'] ?? 0);
+        if ($expectedGuests > 0 && count($guests) !== $expectedGuests) {
+            throw new InvalidArgumentException('Enter the full name of every traveller included in the quote.');
+        }
+        foreach ($guests as $guest) {
+            if (! is_array($guest)
+                || trim((string) ($guest['first_name'] ?? '')) === ''
+                || trim((string) ($guest['last_name'] ?? ''))) {
+                throw new InvalidArgumentException('Every traveller must have a first and last name.');
+            }
+        }
 
         $manualSupplier = match ($module) {
             'flights' => 'flights',
@@ -105,6 +120,22 @@ class LegacyBookingCreationService
 
             $quote = $this->hotelSupplierQuotes->revalidate($quote);
             $record = $quote['record'];
+        }
+
+        if ($module === 'cars') {
+            $bookingData = $record['booking_data'] ?? [];
+            $bookingData['rental_preferences'] = [
+                'pickup_location' => trim((string) ($bookingDetails['pickup_location'] ?? '')),
+                'pickup_time' => (string) ($bookingDetails['pickup_time'] ?? ''),
+                'return_location' => trim((string) ($bookingDetails['return_location'] ?? '')),
+                'return_time' => (string) ($bookingDetails['return_time'] ?? ''),
+            ];
+            if (! empty($bookingDetails['notes'])) {
+                $bookingData['customer_notes'] = trim((string) $bookingDetails['notes']);
+            }
+            $record['booking_data'] = $bookingData;
+        } elseif (in_array($module, ['tours', 'hotels'], true) && ! empty($bookingDetails['notes'])) {
+            $record['booking_data']['customer_notes'] = trim((string) $bookingDetails['notes']);
         }
 
         $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
