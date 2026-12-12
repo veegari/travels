@@ -149,6 +149,7 @@ class CancellationRefundManagementTest extends TestCase
             'data' => ['object' => [
                 'id' => 're_cancel_100',
                 'status' => 'succeeded',
+                'payment_intent' => 'pi_FL-CANCEL-100',
                 'metadata' => ['booking_reference' => 'FL-CANCEL-100', 'module' => 'flights'],
             ]],
         ], JSON_THROW_ON_ERROR);
