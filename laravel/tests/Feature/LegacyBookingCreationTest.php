@@ -186,6 +186,13 @@ class LegacyBookingCreationTest extends TestCase
                 $table->string('pnr')->nullable();
             });
         }
+
+        Schema::create('booking_quote_claims', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->char('token_hash', 64)->unique();
+            $table->timestamp('expires_at')->index();
+            $table->timestamp('created_at')->useCurrent();
+        });
     }
 
     public function test_signed_quotes_create_pending_unpaid_bookings_in_each_legacy_module_table(): void
