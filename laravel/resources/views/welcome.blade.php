@@ -37,7 +37,7 @@
                     <button class="search-tab" id="tab-cars" type="button" role="tab" aria-selected="false" aria-controls="panel-cars" data-search-tab="cars"><span aria-hidden="true">⌁</span> Car rentals</button>
                 </div>
                 <div class="search-content">
-                    <form class="search-form is-active" id="panel-flights" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
+                    <form class="search-form is-active" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
                         <div class="search-fields flight-fields">
                             <label class="search-field"><span>From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
                             <label class="search-field"><span>To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
@@ -49,36 +49,37 @@
                         <p class="search-hint">Leave the return date empty for a one-way journey.</p>
                         <button class="search-submit" type="submit">Search flights <span>↗</span></button>
                     </form>
-                    <form class="search-form" id="panel-hotels" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
+                    <form class="search-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
                         <div class="search-fields hotel-fields">
                             <label class="search-field"><span>Destination</span><input name="destination" type="text" placeholder="City, area or hotel" required></label>
                             <label class="search-field"><span>Check-in</span><input name="checkin" type="date" required></label>
                             <label class="search-field"><span>Check-out</span><input name="checkout" type="date" required></label>
-                            <label class="search-field"><span>Rooms</span><select name="rooms"><option>1 room</option><option>2 rooms</option><option>3 rooms</option><option>4 rooms</option></select></label>
-                            <label class="search-field"><span>Guests</span><select name="guests"><option>1 adult</option><option selected>2 adults</option><option>3 adults</option><option>4 adults</option><option>2 adults, 1 child</option><option>2 adults, 2 children</option></select></label>
+                            <label class="search-field"><span>Rooms</span><select name="rooms"><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option><option value="4">4 rooms</option></select></label>
+                            <label class="search-field"><span>Adults</span><select name="adults"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option><option value="5">5 adults</option><option value="6">6 adults</option></select></label>
+                            <label class="search-field"><span>Children</span><select name="children"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option></select></label>
                         </div>
                         <button class="search-submit" type="submit">Search stays <span>↗</span></button>
                     </form>
-                    <form class="search-form" id="panel-tours" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
+                    <form class="search-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
                         <div class="search-fields tour-fields">
                             <label class="search-field"><span>Destination</span><input name="destination" type="text" placeholder="Where would you like to explore?" required></label>
                             <label class="search-field"><span>Tour date</span><input name="date" type="date" required></label>
-                            <label class="search-field"><span>Adults</span><select name="adults"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-                            <label class="search-field"><span>Children</span><select name="children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+                            <label class="search-field"><span>Adults</span><select name="adults"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+                            <label class="search-field"><span>Children</span><select name="children"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
                         </div>
                         <button class="search-submit" type="submit">Explore tours <span>↗</span></button>
                     </form>
-                    <form class="search-form" id="panel-cars" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
+                    <form class="search-form" id="panel-cars" action="{{ route('travel.search', 'cars') }}" method="GET" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
                         <div class="search-fields car-fields">
                             <label class="search-field"><span>Pick-up location</span><input name="pickup_location" type="text" placeholder="City or airport" required></label>
                             <label class="search-field"><span>Pick-up date</span><input name="pickup_date" type="date" required></label>
                             <label class="search-field"><span>Pick-up time</span><input name="pickup_time" type="time" value="10:00" required></label>
                             <label class="search-field"><span>Return date</span><input name="return_date" type="date" required></label>
-                            <label class="search-field"><span>Passengers</span><select name="passengers"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+                            <label class="search-field"><span>Passengers</span><select name="passengers"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
                         </div>
                         <button class="search-submit" type="submit">Find a car <span>↗</span></button>
                     </form>
-                    <p class="search-feedback" data-search-feedback role="status" aria-live="polite">Search forms are being connected to live availability. No search has been submitted yet.</p>
+                    <p class="search-feedback" data-search-feedback role="status" aria-live="polite">Search managed hotel, tour and car inventory. Flight supplier connection will follow.</p>
                 </div>
             </div>
             <div class="search-assurance"><span>✓ Clear booking details</span><span>✓ Secure checkout</span><span>✓ Help when you need it</span></div>
@@ -90,9 +91,9 @@
             <div class="section-heading"><div><span class="eyebrow eyebrow-dark">ONE PLACE, MANY POSSIBILITIES</span><h2>Where would you like to go?</h2></div><p>Choose the kind of journey you have in mind. We’re bringing your travel essentials together.</p></div>
             <div class="service-grid">
                 <article class="service-card service-flight"><div class="service-icon" aria-hidden="true">↗</div><span class="service-number">01 / GET THERE</span><h3>Flights</h3><p>Find routes and plan your next trip, near or far.</p><span class="service-status">Flight booking experience coming next</span></article>
-                <article class="service-card service-hotel"><div class="service-icon" aria-hidden="true">⌂</div><span class="service-number">02 / STAY AWHILE</span><h3>Hotels</h3><p>Discover places to stay for every kind of getaway.</p><span class="service-status">Hotel discovery experience coming next</span></article>
-                <article class="service-card service-tour"><div class="service-icon" aria-hidden="true">✳</div><span class="service-number">03 / EXPERIENCE MORE</span><h3>Tours</h3><p>Explore destinations through memorable experiences.</p><span class="service-status">Tour discovery experience coming next</span></article>
-                <article class="service-card service-car"><div class="service-icon" aria-hidden="true">⌁</div><span class="service-number">04 / TAKE THE ROAD</span><h3>Car rentals</h3><p>Choose the freedom to explore at your own pace.</p><span class="service-status">Car rental experience coming next</span></article>
+                <article class="service-card service-hotel"><div class="service-icon" aria-hidden="true">⌂</div><span class="service-number">02 / STAY AWHILE</span><h3>Hotels</h3><p>Discover places to stay for every kind of getaway.</p><span class="service-status">Search managed hotel inventory</span></article>
+                <article class="service-card service-tour"><div class="service-icon" aria-hidden="true">✳</div><span class="service-number">03 / EXPERIENCE MORE</span><h3>Tours</h3><p>Explore destinations through memorable experiences.</p><span class="service-status">Search available tours</span></article>
+                <article class="service-card service-car"><div class="service-icon" aria-hidden="true">⌁</div><span class="service-number">04 / TAKE THE ROAD</span><h3>Car rentals</h3><p>Choose the freedom to explore at your own pace.</p><span class="service-status">Search available cars</span></article>
             </div>
         </div>
     </section>
