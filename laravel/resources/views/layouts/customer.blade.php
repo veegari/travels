@@ -45,7 +45,11 @@
             <div class="ms-auto d-flex flex-column flex-lg-row align-items-lg-center gap-lg-2 py-3 py-lg-0">
                 <a class="pt-nav-link" href="{{ route('home') }}">Explore</a>
                 @auth
-                    <a class="pt-nav-link" href="{{ route('customer.bookings') }}">My bookings</a>
+                    @if (auth()->user()->user_type !== 'Customer')
+                        <a class="pt-nav-link" href="{{ route('admin.bookings.index') }}">Manage bookings</a>
+                    @else
+                        <a class="pt-nav-link" href="{{ route('customer.bookings') }}">My bookings</a>
+                    @endif
                     <a class="pt-nav-link" href="{{ route('customer.dashboard') }}">My account</a>
                     <form method="POST" action="{{ route('customer.logout') }}" class="m-0">@csrf<button class="btn btn-outline-dark btn-sm px-3" type="submit">Sign out</button></form>
                 @else
