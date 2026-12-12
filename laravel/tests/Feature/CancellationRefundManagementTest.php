@@ -180,6 +180,8 @@ class CancellationRefundManagementTest extends TestCase
             'data' => ['object' => [
                 'id' => 're_cancel_100',
                 'status' => 'succeeded',
+                'amount' => 20000,
+                'currency' => 'usd',
                 'payment_intent' => 'pi_FL-CANCEL-100',
                 'metadata' => ['booking_reference' => 'FL-CANCEL-100', 'module' => 'flights'],
             ]],
@@ -196,6 +198,56 @@ class CancellationRefundManagementTest extends TestCase
             'booking_ref_no' => 'FL-CANCEL-100',
             'payment_status' => 'refunded',
         ]);
+    }
+
+    public function test_partial_or_wrong_currency_refund_webhook_cannot_mark_full_booking_refunded(): void
+    {
+        app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'customer-1', 'Travel plans have changed.');
+        app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
+        DB::table('flights_bookings')->where('booking_ref_no', 'FL-CANCEL-100')->update([
+            'booking_data' => json_encode([
+                'cancellation_status' => 'confirmed',
+                'refund_status' => 'processing',
+                'stripe_refund_id' => 're_partial_100',
+            ]),
+        ]);
+
+        $accepted = app(StripeRefundService::class)->applyVerifiedRefundEvent([
+            'id' => 're_partial_100',
+            'status' => 'succeeded',
+            'amount' => 10000,
+            'currency' => 'usd',
+            'payment_intent' => 'pi_FL-CANCEL-100',
+            'metadata' => ['booking_reference' => 'FL-CANCEL-100', 'module' => 'flights'],
+        ]);
+
+        $this->assertFalse($accepted);
+        $this->assertDatabaseHas('flights_bookings', [
+            'booking_ref_no' => 'FL-CANCEL-100',
+            'payment_status' => 'paid',
+        ]);
+    }
+
+    public function test_ugx_full_refund_uses_stripe_two_decimal_minor_units(): void
+    {
+        DB::table('flights_bookings')->where('booking_ref_no', 'FL-CANCEL-100')->update([
+            'currency_markup' => 'UGX',
+            'price_markup' => '20000',
+            'booking_data' => json_encode([
+                'cancellation_status' => 'confirmed',
+                'refund_status' => 'eligible',
+            ]),
+        ]);
+        Http::fake(['https://api.stripe.com/v1/refunds' => Http::response([
+            'id' => 're_ugx_100',
+            'status' => 'succeeded',
+        ], 200)]);
+
+        app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.stripe.com/v1/refunds'
+            && $request['amount'] === 2000000
+            && $request['currency'] === 'ugx');
     }
 
     public function test_admin_booking_filters_include_cancellation_and_refund_states(): void
