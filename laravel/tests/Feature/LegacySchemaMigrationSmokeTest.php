@@ -9,6 +9,10 @@ class LegacySchemaMigrationSmokeTest extends TestCase
 {
     public function test_additive_migrations_preserve_legacy_mysql_schema_types(): void
     {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('This schema smoke test runs only in the MariaDB CI job.');
+        }
+
         $this->assertTrue(Schema::hasColumn('hotels_bookings', 'phone_e164'));
         $this->assertTrue(Schema::hasColumn('tours_bookings', 'phone_e164'));
         $this->assertTrue(Schema::hasColumn('cars_bookings', 'phone_e164'));
