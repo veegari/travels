@@ -105,6 +105,17 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->assertTrue($policy->viewAny($manager));
         $this->assertTrue($policy->view($manager, $otherBooking));
         $this->assertTrue($policy->update($manager, $otherBooking));
+
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'EditOnly',
+            'permissions' => json_encode(['bookings' => ['edit' => true]]),
+        ]);
+        $editOnly = (new LegacyUser())->forceFill([
+            'user_type' => 'EditOnly', 'status' => '1', 'user_id' => 'editor-1',
+        ]);
+
+        $this->assertFalse($policy->viewAny($editOnly));
+        $this->assertFalse($policy->update($editOnly, $otherBooking));
     }
 
     private function booking(string $reference, string $userId, string $module): array
