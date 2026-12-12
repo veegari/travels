@@ -45,7 +45,9 @@ class HotelSupplierBookingService
             $state = (string) ($data['supplier_booking_status'] ?? 'awaiting_payment');
 
             if ((string) $booking->payment_status === 'paid') {
-                if ((string) ($booking->transaction_id ?? '') !== (string) $payment['transaction_id']) {
+                $this->assertPaymentMatchesBooking($booking, $payment);
+                if ((string) ($booking->transaction_id ?? '') !== (string) $payment['transaction_id']
+                    || (string) ($booking->payment_gateway ?? '') !== (string) $payment['gateway']) {
                     throw new InvalidArgumentException('This booking has already been paid using another transaction.');
                 }
 
