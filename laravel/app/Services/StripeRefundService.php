@@ -118,7 +118,7 @@ class StripeRefundService
         }
 
         foreach (self::MODELS as $module => $model) {
-            $booking = $model::query()->get()->first(function ($candidate) use ($refundId): bool {
+            $booking = $model::query()->where('booking_data', 'like', '%'.$refundId.'%')->get()->first(function ($candidate) use ($refundId): bool {
                 $data = $this->data($candidate);
                 return (string) ($data['stripe_refund_id'] ?? '') === $refundId;
             });
