@@ -139,9 +139,48 @@
                         <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
                     @endauth
                 @else
-                    <h2>Plan your stay</h2>
-                    <p>Review the property details and managed room categories. The live date-specific quote and reservation flow will be enabled through the dedicated inventory transaction.</p>
-                    <a href="{{ route('home') }}#search" class="results-primary">Search other stays</a>
+                    <h2>Check room rates</h2>
+                    <p>Choose your dates, room category and guest count. The final rack-rate quote and room reservation are checked on the server.</p>
+                    @auth
+                        @if($item->managed_rooms->isNotEmpty())
+                            <form class="detail-quote-form" data-quote-url="{{ route('customer.quotes.managed-hotels') }}">
+                                @csrf
+                                <input type="hidden" name="hotel_id" value="{{ $item->id }}">
+                                <label>Room category<select name="room_id" required>@foreach($item->managed_rooms as $room)<option value="{{ $room->id }}">{{ $room->room_name }} ({{ $room->room_quantity }} listed)</option>@endforeach</select></label>
+                                <label>Check-in<input type="date" name="checkin" min="{{ now()->toDateString() }}" required></label>
+                                <label>Check-out<input type="date" name="checkout" min="{{ now()->addDay()->toDateString() }}" required></label>
+                                <label>Rooms<input type="number" name="rooms" min="1" max="20" value="1" required></label>
+                                <label>Adults<input type="number" name="adults" min="1" max="30" value="2" required></label>
+                                <label>Currency<select name="currency" required>@foreach(DB::table('currencies')->where('status','1')->orderByDesc('default')->orderBy('name')->get(['name']) as $currencyOption)<option value="{{ $currencyOption->name }}" @selected($currencyOption->name === $currency)>{{ $currencyOption->name }}</option>@endforeach</select></label>
+                                <button type="submit" class="results-primary">Check rate and availability</button>
+                            </form>
+                            <div class="detail-quote-result" aria-live="polite"></div>
+                            <form class="detail-booking-form" method="POST" action="{{ route('customer.bookings.store', 'hotels') }}" hidden>
+                                @csrf
+                                <input type="hidden" name="quote" value="">
+                                <h3>Contact details</h3>
+                                <div class="detail-form-grid">
+                                    <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
+                                    <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
+                                    <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                    <label>Country<input name="contact[country]" maxlength="100" required></label>
+                                    <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
+                                    <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
+                                    <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
+                                </div>
+                                <h3>Lead guest</h3>
+                                <div class="detail-form-grid">
+                                    <label>Guest first name<input name="guests[0][first_name]" required></label>
+                                    <label>Guest last name<input name="guests[0][last_name]" required></label>
+                                </div>
+                                <button type="submit" class="results-primary">Reserve room</button>
+                            </form>
+                        @else
+                            <div class="results-notice"><strong>Online room rates unavailable</strong><p>This property has no managed room categories configured for online reservations. Please contact our team before making travel arrangements.</p></div>
+                        @endif
+                    @else
+                        <p><a class="results-primary" href="{{ route('login') }}">Sign in to check room rates</a></p>
+                    @endauth
                 @endif
             </aside>
         </div>
