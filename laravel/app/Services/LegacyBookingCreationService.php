@@ -59,7 +59,7 @@ class LegacyBookingCreationService
     public function __construct(
         private readonly BookingQuoteService $quotes,
         private readonly LegacyManualQuoteService $manualQuotes,
-        private readonly HotelSupplierQuoteService $hotelSupplierQuotes,
+        private readonly HotelSupplierQuoteService $hotelSupplierQuotes,\n        private readonly ManagedHotelReservationService $managedHotelReservations,
     )
     {
     }
@@ -92,7 +92,7 @@ class LegacyBookingCreationService
         // Managed hotel inventory has a separate lock/rack-rate reservation workflow.
         // Never let the generic supplier-quote path bypass that inventory transaction.
         if ($module === 'hotels' && ! empty($quote['managed_inventory'])) {
-            throw new LogicException('Managed hotel inventory must use its dedicated atomic reservation workflow.');
+            return $this->managedHotelReservations->reserve($quote, $customer, $contact, $guests);
         }
 
         if ($module === 'hotels' && ($record['supplier'] ?? 'hotels') !== 'hotels') {
