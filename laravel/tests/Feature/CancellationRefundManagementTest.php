@@ -111,7 +111,7 @@ class CancellationRefundManagementTest extends TestCase
         app(BookingCancellationService::class)->resolve('flights', 'FL-CANCEL-100', 'confirmed', 'SUP-CXL-100', 'Supplier cancellation confirmed.');
         config(['services.stripe.secret' => null]);
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
     }
 
