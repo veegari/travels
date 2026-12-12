@@ -80,6 +80,39 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
+    public function quoteHotel(Request $request, HotelSupplierQuoteService $quotes): JsonResponse
+    {
+        Gate::authorize('viewAny', FlightBooking::class);
+        $validated = $request->validate([
+            'supplier' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'hotel_id' => ['required', 'string', 'max:255'],
+            'room_id' => ['required', 'string', 'max:255'],
+            'option_id' => ['required', 'string', 'max:255'],
+            'checkin' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'checkout' => ['required', 'date_format:Y-m-d', 'after:checkin'],
+            'adults' => ['required', 'integer', 'min:1', 'max:30'],
+            'childs' => ['sometimes', 'integer', 'min:0', 'max:30'],
+            'child_age' => ['sometimes', 'array', 'max:30'],
+            'child_age.*' => ['integer', 'min:0', 'max:17'],
+            'rooms' => ['required', 'integer', 'min:1', 'max:20'],
+            'language' => ['sometimes', 'string', 'max:10'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'nationality' => ['required', 'string', 'size:2', 'alpha'],
+        ]);
+
+        $validated['supplier'] = strtolower($validated['supplier']);
+        $validated['currency'] = strtoupper($validated['currency']);
+        $validated['nationality'] = strtoupper($validated['nationality']);
+
+        try {
+            $result = $quotes->quote(Auth::user(), $validated);
+        } catch (InvalidArgumentException|LogicException $exception) {
+            throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
+        }
+
+        return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
+    }
+
     public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
     {
         Gate::authorize('viewAny', FlightBooking::class);
