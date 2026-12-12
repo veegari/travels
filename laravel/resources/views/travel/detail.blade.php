@@ -77,6 +77,26 @@
                             <button type="submit" class="results-primary">Calculate verified quote</button>
                         </form>
                         <div class="detail-quote-result" aria-live="polite"></div>
+                        <form class="detail-booking-form" method="POST" action="{{ route('customer.bookings.store', $module) }}" hidden>
+                            @csrf
+                            <input type="hidden" name="quote" value="">
+                            <h3>Contact details</h3>
+                            <div class="detail-form-grid">
+                                <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
+                                <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
+                                <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                <label>Country<input name="contact[country]" maxlength="100" required></label>
+                                <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
+                                <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
+                                <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
+                            </div>
+                            <h3>Lead traveller</h3>
+                            <div class="detail-form-grid">
+                                <label>Traveller first name<input name="guests[0][first_name]" required></label>
+                                <label>Traveller last name<input name="guests[0][last_name]" required></label>
+                            </div>
+                            <button type="submit" class="results-primary">Continue to booking</button>
+                        </form>
                     @else
                         <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
                     @endauth
@@ -95,6 +115,26 @@
                             <button type="submit" class="results-primary">Calculate verified quote</button>
                         </form>
                         <div class="detail-quote-result" aria-live="polite"></div>
+                        <form class="detail-booking-form" method="POST" action="{{ route('customer.bookings.store', $module) }}" hidden>
+                            @csrf
+                            <input type="hidden" name="quote" value="">
+                            <h3>Contact details</h3>
+                            <div class="detail-form-grid">
+                                <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
+                                <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
+                                <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                <label>Country<input name="contact[country]" maxlength="100" required></label>
+                                <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
+                                <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
+                                <label class="detail-address">Address<input name="contact[address]" maxlength="500" required></label>
+                            </div>
+                            <h3>Lead traveller</h3>
+                            <div class="detail-form-grid">
+                                <label>Traveller first name<input name="guests[0][first_name]" required></label>
+                                <label>Traveller last name<input name="guests[0][last_name]" required></label>
+                            </div>
+                            <button type="submit" class="results-primary">Continue to booking</button>
+                        </form>
                     @else
                         <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
                     @endauth
@@ -135,7 +175,7 @@ document.querySelectorAll('.detail-quote-form').forEach((form) => {
             }
             const summary = data.summary || {};
             output.textContent = 'Verified quote: ' + (summary.currency || '') + ' ' + Number(summary.price_markup || 0).toFixed(2) + '. This quote is time-limited; continue to booking while it is valid.';
-            output.dataset.quoteToken = data.quote || '';
+            output.dataset.quoteToken = data.quote || '';\n            const bookingForm = form.parentElement.querySelector('.detail-booking-form');\n            bookingForm.querySelector('[name="quote"]').value = data.quote || '';\n            bookingForm.hidden = false;
             output.dataset.quoteSummary = JSON.stringify(summary);
         } catch (error) {
             output.textContent = error.message || 'Unable to calculate this quote. Please try again.';
