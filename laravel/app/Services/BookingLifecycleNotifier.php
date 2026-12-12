@@ -28,7 +28,14 @@ class BookingLifecycleNotifier
             }
 
             $booking = $model::query()->where('booking_ref_no', $reference)->first();
-            $email = trim((string) ($booking?->email ?? ''));
+            $userData = $booking?->user_data ?? [];
+            if (is_string($userData)) {
+                $userData = json_decode($userData, true) ?: [];
+            }
+            $email = trim((string) ($booking?->email ?? (is_array($userData) ? ($userData['email'] ?? '') : '')));
+            if ($email === '' && $booking) {
+                $email = trim((string) DB::table('users')->where('user_id', $booking->user_id)->value('email'));
+            }
             if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 return;
             }
