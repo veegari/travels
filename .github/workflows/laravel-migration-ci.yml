@@ -31,6 +31,13 @@ jobs:
           restore-keys: \${{ runner.os }}-composer-
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-interaction --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: laravel/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
       - name: Prepare local environment file for Laravel tests
         run: cp .env.example .env
       - run: php artisan test
