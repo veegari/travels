@@ -59,6 +59,7 @@ class LegacyManualQuoteService
         $fresh = match ($module) {
             'tours' => $this->buildTour($request),
             'cars' => $this->buildCar($request),
+            'flights' => $this->buildFlight($request),
             default => throw new InvalidArgumentException('Unsupported quote module.'),
         };
 
@@ -341,8 +342,8 @@ class LegacyManualQuoteService
 
         return ['quote_token' => $token, 'quote' => $built['pricing'] + [
             'module' => 'flights',
-            'item_name' => $built['record']['routes']['segments'][0]['airline'] ?? 'Flight',
-            'item_id' => $built['record']['routes']['segments'][0]['flight_id'],
+            'item_name' => $built['record']['routes']['segments'][0][0]['airline'] ?? 'Flight',
+            'item_id' => $built['record']['routes']['segments'][0][0]['flight_id'],
             'date' => $input['departure_date'],
         ]];
     }
@@ -376,6 +377,11 @@ class LegacyManualQuoteService
         $defaultCurrency = DB::table('currencies')->where('status', '1')->where('default', '1')->first(['name', 'rate']);
         if (! $defaultCurrency || (float) $defaultCurrency->rate <= 0) {
             throw new InvalidArgumentException('The default currency is not configured.');
+        }
+
+        $requestedClass = (string) ($input['class_type'] ?? $flight->type);
+        if ($requestedClass !== (string) $flight->type) {
+            throw new InvalidArgumentException('The selected manual flight is not available in the requested cabin class.');
         }
 
         $adult = $this->convert((float) $flight->adult_seat_price, (float) $defaultCurrency->rate, (float) $currency->rate);
@@ -437,7 +443,7 @@ class LegacyManualQuoteService
                 'segments' => [[
                     'flight_id' => (int) $flight->id,
                     'airline' => $airline,
-                    'class' => (string) ($input['class_type'] ?? $flight->type),
+                    'class' => $requestedClass,
                     'baggage' => (string) $flight->baggage,
                     'cabin_baggage' => (string) $flight->cabin_baggage,
                     'departure_date' => $date->toDateString(),
