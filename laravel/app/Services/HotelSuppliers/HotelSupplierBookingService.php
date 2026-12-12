@@ -148,6 +148,21 @@ class HotelSupplierBookingService
             ]);
         }
 
+        // Enrich the provider's immutable rate token with the booking holder
+        // and guest names collected during booking creation. Never take these
+        // values from the payment webhook.
+        $guestData = $booking->guest;
+        if (is_string($guestData)) {
+            $guestData = json_decode($guestData, true);
+        }
+        $nativePayload['holder'] = [
+            'name' => (string) ($booking->first_name ?? ''),
+            'surname' => (string) ($booking->last_name ?? ''),
+            'email' => (string) ($booking->email ?? ''),
+            'phone' => (string) ($booking->phone_e164 ?? $booking->phone ?? ''),
+        ];
+        $nativePayload['guests'] = is_array($guestData) ? $guestData : [];
+
         try {
             $response = $adapter->book(
                 $nativePayload,
