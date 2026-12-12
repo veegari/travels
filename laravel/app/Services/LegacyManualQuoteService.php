@@ -328,4 +328,141 @@ class LegacyManualQuoteService
             throw new InvalidArgumentException('An active customer account is required to request a booking quote.');
         }
     }
+
+    public function quoteFlight(LegacyUser $customer, array $input): array
+    {
+        $this->assertCustomer($customer);
+        $built = $this->buildFlight($input);
+        $token = $this->quotes->issue('flights', (string) $customer->user_id, [
+            'record' => $built['record'],
+            'request' => $input,
+            'pricing' => $built['pricing'],
+        ]);
+
+        return ['quote_token' => $token, 'quote' => $built['pricing'] + [
+            'module' => 'flights',
+            'item_name' => $built['record']['routes']['segments'][0]['airline'] ?? 'Flight',
+            'item_id' => $built['record']['routes']['segments'][0]['flight_id'],
+            'date' => $input['departure_date'],
+        ]];
+    }
+
+    private function buildFlight(array $input): array
+    {
+        $date = $this->date($input['departure_date'] ?? null);
+        $adults = $this->count($input, 'adults', 1, 9);
+        $children = $this->count($input, 'childs', 0, 9);
+        $infants = $this->count($input, 'infants', 0, 9);
+        if ($adults + $children + $infants > 9 || $infants > $adults) {
+            throw new InvalidArgumentException('The selected passenger combination is invalid.');
+        }
+
+        $currency = $this->currency((string) ($input['currency'] ?? ''));
+        $module = DB::table('modules')
+            ->where('name', 'flights')->where('type', 'flights')->where('status', '1')->first(['id']);
+        if (! $module) {
+            throw new InvalidArgumentException('Flights are currently unavailable.');
+        }
+
+        $flight = DB::table('flights')->where('id', (int) ($input['flight_id'] ?? 0))
+            ->where('status', '1')
+            ->where('from_airport', strtoupper((string) ($input['origin'] ?? '')))
+            ->where('to_airport', strtoupper((string) ($input['destination'] ?? '')))
+            ->first();
+        if (! $flight) {
+            throw new InvalidArgumentException('The selected manual flight is no longer available for this route.');
+        }
+
+        $defaultCurrency = DB::table('currencies')->where('status', '1')->where('default', '1')->first(['name', 'rate']);
+        if (! $defaultCurrency || (float) $defaultCurrency->rate <= 0) {
+            throw new InvalidArgumentException('The default currency is not configured.');
+        }
+
+        $adult = $this->convert((float) $flight->adult_seat_price, (float) $defaultCurrency->rate, (float) $currency->rate);
+        $child = $this->convert((float) $flight->child_seat_price, (float) $defaultCurrency->rate, (float) $currency->rate);
+        $infant = $this->convert((float) $flight->infant_seat_price, (float) $defaultCurrency->rate, (float) $currency->rate);
+        $actual = round(($adult * $adults) + ($child * $children) + ($infant * $infants), 2);
+
+        $originId = DB::table('flights_airports')->where('code', strtoupper((string) $input['origin']))->value('id');
+        $destinationId = DB::table('flights_airports')->where('code', strtoupper((string) $input['destination']))->value('id');
+        $markup = DB::table('markups')->where('type', 'flights')->where('module_id', (string) $module->id)
+            ->where('status', '1')->whereNull('user_id')->orderBy('id')->get();
+        $selected = $markup->first(function ($row) use ($originId, $destinationId, $date) {
+            $routeMatches = $originId !== null && $destinationId !== null
+                && (string) $row->origin === (string) $originId
+                && (string) $row->destination === (string) $destinationId;
+            $dateMatches = $row->from_date && $row->to_date
+                && $date->betweenIncluded(CarbonImmutable::parse($row->from_date), CarbonImmutable::parse($row->to_date));
+            return $routeMatches || $dateMatches;
+        }) ?? $markup->first();
+        $percentage = max(0, (float) ($selected->b2c_markup ?? $selected->user_markup ?? 0));
+        $total = round($actual * (1 + ($percentage / 100)), 2);
+
+        $airline = DB::table('flights_airlines')->where('iata', $flight->airline)->value('name') ?: (string) $flight->airline;
+        $stops = DB::table('flights_routes')->where('flights_id', $flight->id)->orderBy('route_id')->get();
+        $segments = [];
+        $previousAirport = (string) $flight->from_airport;
+        foreach ($stops as $stop) {
+            $segments[] = [
+                'departure_code' => $previousAirport,
+                'arrival_code' => (string) $stop->from_airport,
+                'departure_time' => (string) $stop->departure_time,
+                'arrival_time' => (string) $stop->arrival_time,
+                'duration' => (int) $stop->duration,
+                'connection' => true,
+            ];
+            $previousAirport = (string) $stop->from_airport;
+        }
+        $segments[] = [
+            'departure_code' => $previousAirport,
+            'arrival_code' => (string) $flight->to_airport,
+            'departure_time' => (string) $flight->departure_time,
+            'arrival_time' => (string) $flight->arrival_time,
+            'duration' => (string) $flight->duration,
+            'connection' => false,
+        ];
+
+        $record = [
+            'flight_type' => 'one_way',
+            'price_original' => $actual,
+            'price_markup' => $total,
+            'actual_price' => $actual,
+            'currency_original' => $currency->name,
+            'currency_markup' => $currency->name,
+            'supplier' => 'flights',
+            'adults' => $adults,
+            'childs' => $children,
+            'infants' => $infants,
+            'routes' => [
+                'segments' => [[
+                    'flight_id' => (int) $flight->id,
+                    'airline' => $airline,
+                    'class' => (string) ($input['class_type'] ?? $flight->type),
+                    'baggage' => (string) $flight->baggage,
+                    'cabin_baggage' => (string) $flight->cabin_baggage,
+                    'departure_date' => $date->toDateString(),
+                    'origin' => (string) $flight->from_airport,
+                    'destination' => (string) $flight->to_airport,
+                    'refundable' => (string) $flight->refundable,
+                    'legs' => $segments,
+                ]],
+            ],
+            'booking_data' => [
+                'source' => 'legacy_manual_flights',
+                'flight_ids' => [(int) $flight->id],
+                'currency' => $currency->name,
+                'departure_date' => $date->toDateString(),
+                'passengers' => ['adults' => $adults, 'children' => $children, 'infants' => $infants],
+                'unit_prices' => ['adult' => $adult, 'child' => $child, 'infant' => $infant],
+                'markup_percentage' => $percentage,
+            ],
+        ];
+
+        return ['record' => $record, 'pricing' => [
+            'actual_price' => $actual, 'price_markup' => $total,
+            'currency' => $currency->name, 'markup_percentage' => $percentage,
+            'adults' => $adults, 'children' => $children, 'infants' => $infants,
+        ]];
+    }
+
 }
