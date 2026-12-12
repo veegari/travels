@@ -96,6 +96,15 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
 
     public function book(array $bookingData, string $idempotencyKey): array
     {
+        try {
+            return $this->submitBooking($bookingData, $idempotencyKey);
+        } catch (InvalidArgumentException $exception) {
+            return ['status' => 'failed', 'error' => $exception->getMessage()];
+        }
+    }
+
+    private function submitBooking(array $bookingData, string $idempotencyKey): array
+    {
         $rateKey = (string) ($bookingData['rate_key'] ?? '');
         if ($rateKey === '') {
             return ['status' => 'failed', 'error' => 'The Hotelbeds rate key is missing.'];
@@ -269,11 +278,20 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
 
     private function paxes(array $guests, array $occupancies): array
     {
+        $remaining = [];
+        foreach (array_values($occupancies) as $index => $occupancy) {
+            $remaining[$index + 1] = [
+                'AD' => (int) ($occupancy['adults'] ?? 0),
+                'CH' => (int) ($occupancy['children'] ?? 0),
+            ];
+        }
+
         $paxes = [];
-        foreach (array_values($guests) as $index => $guest) {
+        foreach (array_values($guests) as $guest) {
             if (! is_array($guest)) {
                 continue;
             }
+
             $name = trim((string) ($guest['first_name'] ?? $guest['name'] ?? ''));
             $surname = trim((string) ($guest['last_name'] ?? $guest['surname'] ?? ''));
             $age = isset($guest['age']) ? (int) $guest['age'] : null;
@@ -281,8 +299,29 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
             if ($name === '' || $surname === '' || ! in_array($type, ['AD', 'CH'], true)) {
                 continue;
             }
+            if ($type === 'CH' && ($age === null || $age < 0 || $age > 17)) {
+                continue;
+            }
 
-            $roomId = max(1, (int) ($guest['room_id'] ?? 1));
+            $roomId = isset($guest['room_id']) ? (int) $guest['room_id'] : 0;
+            if ($roomId > 0) {
+                if (! isset($remaining[$roomId]) || $remaining[$roomId][$type] < 1) {
+                    continue;
+                }
+            } else {
+                $roomId = 0;
+                foreach ($remaining as $candidate => $counts) {
+                    if ($counts[$type] > 0) {
+                        $roomId = $candidate;
+                        break;
+                    }
+                }
+                if ($roomId === 0) {
+                    continue;
+                }
+            }
+
+            $remaining[$roomId][$type]--;
             $pax = [
                 'roomId' => $roomId,
                 'type' => $type,
@@ -290,12 +329,15 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
                 'surname' => $surname,
             ];
             if ($type === 'CH') {
-                if ($age === null || $age < 0 || $age > 17) {
-                    continue;
-                }
                 $pax['age'] = $age;
             }
             $paxes[] = $pax;
+        }
+
+        foreach ($remaining as $counts) {
+            if ($counts['AD'] !== 0 || $counts['CH'] !== 0) {
+                return [];
+            }
         }
 
         return $paxes;
