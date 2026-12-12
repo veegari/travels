@@ -8,6 +8,7 @@ use App\Services\LegacyBookingCreationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -60,7 +61,8 @@ class LegacyBookingCreationTest extends TestCase
                 $table->string('email')->nullable();
                 $table->string('address')->nullable();
                 $table->string('phone_country_code')->nullable();
-                $table->string('phone')->nullable();\n                $table->string('phone_e164')->nullable();
+                $table->string('phone')->nullable();
+                $table->string('phone_e164')->nullable();
                 $table->string('country')->nullable();
                 $table->string('stars')->nullable();
                 $table->string('hotel_img')->nullable();
@@ -118,7 +120,9 @@ class LegacyBookingCreationTest extends TestCase
                 'supplier' => 'supplier-x', 'hotel_id' => 5, 'hotel_name' => 'Test Hotel',
                 'hotel_phone' => '123', 'hotel_email' => 'hotel@example.test',
                 'hotel_website' => 'https://example.test', 'hotel_address' => 'Test address',
-                'room_data' => [['room_id' => 3]], 'checkin' => '2027-01-10', 'checkout' => '2027-01-12',\n                'stars' => '4', 'hotel_img' => 'hotel.jpg', 'location' => 'Arusha',\n                'location_cords' => '-3.3,36.7', 'child_ages' => '',
+                'room_data' => [['room_id' => 3]], 'checkin' => '2027-01-10', 'checkout' => '2027-01-12',
+                'stars' => '4', 'hotel_img' => 'hotel.jpg', 'location' => 'Arusha',
+                'location_cords' => '-3.3,36.7', 'child_ages' => '',
             ],
             'tours' => [
                 'tours_id' => 7, 'price_markup' => 150, 'actual_price' => 130,
@@ -147,6 +151,9 @@ class LegacyBookingCreationTest extends TestCase
             $this->assertSame('pending', $booking->booking_status);
             $this->assertSame('unpaid', $booking->payment_status);
             $this->assertSame($module, $booking->module_type);
+            if ($module !== 'flights') {
+                $this->assertSame('+255700000000', $booking->phone_e164);
+            }
             $this->assertSame(17, strlen($booking->booking_ref_no));
             $this->assertDatabaseHas($booking->getTable(), [
                 'booking_ref_no' => $booking->booking_ref_no,
