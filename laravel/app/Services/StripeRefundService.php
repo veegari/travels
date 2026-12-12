@@ -50,7 +50,7 @@ class StripeRefundService
             if ($amount <= 0 || ! preg_match('/^[a-z]{3}$/', $currency)) {
                 throw new InvalidArgumentException('The saved booking amount or currency is invalid.');
             }
-            $upperCurrency = strtoupper($currency);\n            $multiplier = in_array($upperCurrency, ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','VND','VUV','XAF','XOF','XPF'], true) ? 1 : (in_array($upperCurrency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : 100);
+            $upperCurrency = strtoupper($currency);\n            $multiplier = in_array($upperCurrency, ['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','MGA','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'], true) ? 1 : (in_array($upperCurrency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : 100);
             $minor = (int) round($amount * $multiplier);
             if (abs(($minor / $multiplier) - $amount) > 0.00001) {
                 throw new InvalidArgumentException('The booking amount cannot be represented in Stripe currency minor units.');
@@ -148,6 +148,10 @@ class StripeRefundService
         $booking = DB::transaction(function () use ($model, $module, $reference, $state, $refundId, $error) {
             $booking = $model::query()->where('booking_ref_no', $reference)->lockForUpdate()->firstOrFail();
             $data = $this->data($booking);
+            $current = (string) ($data['refund_status'] ?? 'not_requested');
+            if (in_array($current, ['succeeded', 'failed'], true)) {
+                return $booking;
+            }
             $data['refund_status'] = $state;
             $data['refund_updated_at'] = now()->toIso8601String();
             if ($refundId) {
