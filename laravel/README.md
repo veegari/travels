@@ -1,6 +1,6 @@
 # Laravel migration application
 
-This is the new Laravel application being built alongside the legacy PHPTravel codebase.
+This is the Laravel application for the Umepata travel platform. Laravel is the application runtime; the former PHPTravel codebase at the repository root is retained only as migration reference and is not part of this application's runtime.
 
 - Framework: Laravel 13
 - PHP: 8.4+
@@ -36,18 +36,11 @@ The starter application deliberately does not include migrations for the legacy 
 CI runs Composer validation, dependency installation, and the Laravel smoke tests on the migration branch. The automated feature tests use an isolated in-memory SQLite database and do not connect to the legacy or production database.
 
 
-## MySQL TLS connection (Laravel Cloud / SSL-required MySQL)
+## Database configuration
 
-Some managed MySQL proxies reject connections unless PDO MySQL negotiates TLS. The Laravel MySQL connection already accepts the PDO SSL options below:
+The application uses Laravel's standard database configuration in `config/database.php`. On Laravel Cloud, attach the managed MySQL database to this Laravel application and Cloud injects the standard `DB_*` environment variables automatically. Do not add a `DATABASE_URL`, custom PDO TLS variables, CA file paths, or hand-written connection bootstrap for the managed database. Keep database credentials in the Cloud-managed environment, never in Git.
 
-- `MYSQL_ATTR_SSL_CA`: absolute path to the CA certificate or CA bundle trusted by the database endpoint.
-- `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=true`: verify the database server certificate; keep verification enabled.
-
-In the Laravel Cloud environment, set `MYSQL_ATTR_SSL_CA` to the CA bundle path available in the deployed PHP runtime (commonly `/etc/ssl/certs/ca-certificates.crt` on Debian/Ubuntu images), or to the exact CA certificate supplied by the database provider. Set `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=true`. Do not disable certificate verification as a workaround. If the host provides a private CA, use that CA file rather than assuming the system bundle trusts it.
-
-After changing environment variables, redeploy or clear Laravel's cached configuration with `php artisan config:clear` from the Laravel application root, then verify the connection with a read-only health check. Never put database credentials or private CA contents in Git.
-
-This Laravel configuration only affects the Laravel application. If the error is emitted by the legacy PHPTravel runtime (outside `laravel/`), its own PDO/mysqli connection bootstrap must also be configured to use the same provider-approved CA and TLS settings; changing Laravel's `.env` alone will not repair the legacy connector.
+For local development, copy `.env.example` to `.env` and set the local `DB_*` values. Laravel reads environment values through its configuration files; application code should use Laravel's database connection, query builder, or Eloquent rather than reading environment variables directly.
 
 ## Read-only production schema comparison
 
