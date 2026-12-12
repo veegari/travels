@@ -80,12 +80,14 @@
                     <div class="alert alert-success small">This booking uses TRIO-managed inventory and does not require an external supplier submission.</div>
                 @endif
 
-                @if ($isPaid && in_array($supplierState, ['processing', 'pending', 'unknown'], true))
+                @if ($canReconcile)
                     <form method="POST" action="{{ route('admin.bookings.reconcile-supplier', [$module, $booking->booking_ref_no]) }}" class="mb-3">
                         @csrf
                         <button class="btn btn-outline-primary w-100" type="submit">Check supplier status</button>
                     </form>
                     <p class="small muted mt-2">This performs a status lookup only. It does not create or retry a reservation. The button is available only where the configured adapter supports supplier status lookup.</p>
+                @elseif ($isPaid && in_array($supplierState, ['processing', 'pending', 'unknown'], true))
+                    <p class="small muted">Automatic status lookup is not configured for this supplier. Contact the provider using the platform booking reference; do not submit another booking until its status is confirmed.</p>
                 @endif
 
                 @if ($canRetry)
