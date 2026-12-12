@@ -175,51 +175,12 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
 
             try {
                 Mail::raw(
-                    "Hello {$user->first_name},\\n\\nPlease activate your account using this link:\\n{$activationUrl}\\n\\nIf you did not create this account, you can ignore this email.",
+                    "Hello {$user->first_name},\n\nPlease activate your account using this link:\n{$activationUrl}\n\nIf you did not request this email, you can ignore it.",
                     function ($message) use ($user): void {
                         $message->to($user->email)->subject('Activate your account');
                     }
                 );
-            } catch (\\Throwable $exception) {
-                Log::error('Customer activation email could not be resent.', [
-                    'user_id' => $user->user_id,
-                    'exception' => $exception->getMessage(),
-                ]);
-            }
-        }
-
-        return back()->with('status', 'If an unactivated customer account matches that email address, a new activation link will be sent.');
-    }
-
-    public function resendActivation(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'max:250'],
-        ]);
-
-        $email = mb_strtolower(trim($validated['email']));
-        $user = LegacyUser::query()
-            ->where('email', $email)
-            ->where('user_type', 'Customer')
-            ->where('status', '0')
-            ->first();
-
-        if ($user) {
-            $emailCode = (string) random_int(100000, 999999);
-            $user->forceFill(['email_code' => $emailCode])->save();
-            $activationUrl = route('customer.activation', [
-                'user_id' => $user->user_id,
-                'email_code' => $emailCode,
-            ]);
-
-            try {
-                Mail::raw(
-                    "Hello {$user->first_name},\\n\\nPlease activate your account using this link:\\n{$activationUrl}\\n\\nIf you did not request this email, you can ignore it.",
-                    function ($message) use ($user): void {
-                        $message->to($user->email)->subject('Activate your account');
-                    }
-                );
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 Log::error('Customer activation email could not be resent.', [
                     'user_id' => $user->user_id,
                     'exception' => $exception->getMessage(),
