@@ -7,6 +7,7 @@ use App\Repositories\LegacyBookingRepository;
 use App\Services\HotelSuppliers\HotelSupplierQuoteService;
 use App\Services\LegacyBookingCreationService;
 use App\Services\LegacyManualQuoteService;
+use App\Services\BookingCancellationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
