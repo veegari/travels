@@ -113,27 +113,33 @@ class StripeRefundService
     public function applyVerifiedRefundEvent(array $refund): bool
     {
         $refundId = (string) ($refund['id'] ?? '');
-        if ($refundId === '') {
+        $reference = (string) ($refund['metadata']['booking_reference'] ?? '');
+        $module = strtolower((string) ($refund['metadata']['module'] ?? ''));
+        if ($refundId === '' || $reference === '' || ! isset(self::MODELS[$module])) {
             return false;
         }
 
-        foreach (self::MODELS as $module => $model) {
-            $booking = $model::query()->where('booking_data', 'like', '%'.$refundId.'%')->get()->first(function ($candidate) use ($refundId): bool {
-                $data = $this->data($candidate);
-                return (string) ($data['stripe_refund_id'] ?? '') === $refundId;
-            });
-            if ($booking) {
-                $status = match ($refund['status'] ?? '') {
-                    'succeeded' => 'succeeded',
-                    'failed', 'canceled' => 'failed',
-                    default => 'processing',
-                };
-                $this->storeOutcome($module, (string) $booking->booking_ref_no, $status, $refundId, null);
-                return true;
-            }
+        $model = self::MODELS[$module];
+        $booking = $model::query()->where('booking_ref_no', $reference)->first();
+        if (! $booking || strtolower((string) $booking->payment_gateway) !== 'stripe'
+            || (string) ($refund['payment_intent'] ?? '') !== (string) $booking->transaction_id) {
+            return false;
         }
 
-        return false;
+        $data = $this->data($booking);
+        if (($data['cancellation_status'] ?? '') !== 'confirmed'
+            || ! in_array(($data['refund_status'] ?? ''), ['processing', 'unknown'], true)) {
+            return false;
+        }
+
+        $status = match ($refund['status'] ?? '') {
+            'succeeded' => 'succeeded',
+            'failed', 'canceled' => 'failed',
+            default => 'processing',
+        };
+        $this->storeOutcome($module, $reference, $status, $refundId, null);
+
+        return true;
     }
 
     private function storeOutcome(string $module, string $reference, string $state, ?string $refundId, ?string $error): array
