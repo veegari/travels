@@ -153,6 +153,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         $user = LegacyUser::query()
             ->where('user_id', $user_id)
             ->where('email_code', $email_code)
+            ->where('user_type', 'Customer')
             ->where('status', '0')
             ->first();
 
