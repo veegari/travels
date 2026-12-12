@@ -1,0 +1,93 @@
+<?php
+
+namespace Tests\\Feature;
+
+use App\\Services\\HotelSuppliers\\HotelSupplierBookingService;
+use Illuminate\\Support\\Facades\\Http;
+use Mockery;
+use Tests\\TestCase;
+
+class StripeHotelPaymentWebhookTest extends TestCase
+{
+    public function test_valid_paid_checkout_webhook_confirms_hotel_payment(): void
+    {
+        config([
+            'services.stripe.webhook_secret' => 'whsec_test_secret',
+            'services.stripe.webhook_tolerance' => 300,
+        ]);
+
+        $service = Mockery::mock(HotelSupplierBookingService::class);
+        $service->shouldReceive('confirmPayment')
+            ->once()
+            ->with('BOOKING-123', Mockery::on(fn (array $payment): bool =>
+                $payment['verified'] === true
+                && $payment['gateway'] === 'stripe'
+                && $payment['transaction_id'] === 'pi_123'
+                && $payment['amount'] === 198.0
+                && $payment['currency'] === 'EUR'
+            ))
+            ->andReturn(['payment_status' => 'paid', 'supplier_booking_status' => 'confirmed']);
+        $this->app->instance(HotelSupplierBookingService::class, $service);
+
+        $body = json_encode([
+            'id' => 'evt_123',
+            'type' => 'checkout.session.completed',
+            'data' => ['object' => [
+                'object' => 'checkout.session',
+                'id' => 'cs_123',
+                'client_reference_id' => 'BOOKING-123',
+                'payment_status' => 'paid',
+                'amount_total' => 19800,
+                'currency' => 'eur',
+                'payment_intent' => 'pi_123',
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_test_secret');
+
+        $this->call('POST', '/api/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $body)->assertOk()
+            ->assertJsonPath('booking.supplier_booking_status', 'confirmed');
+    }
+
+    public function test_invalid_signature_never_calls_booking_service(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test_secret']);
+
+        $service = Mockery::mock(HotelSupplierBookingService::class);
+        $service->shouldNotReceive('confirmPayment');
+        $this->app->instance(HotelSupplierBookingService::class, $service);
+
+        $body = json_encode(['type' => 'checkout.session.completed', 'data' => ['object' => []]]);
+        $this->call('POST', '/api/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => 't='.time().',v1=invalid',
+        ], $body)->assertBadRequest();
+    }
+
+    public function test_unpaid_checkout_session_does_not_trigger_supplier_booking(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test_secret']);
+
+        $service = Mockery::mock(HotelSupplierBookingService::class);
+        $service->shouldNotReceive('confirmPayment');
+        $this->app->instance(HotelSupplierBookingService::class, $service);
+
+        $body = json_encode([
+            'type' => 'checkout.session.completed',
+            'data' => ['object' => [
+                'object' => 'checkout.session',
+                'payment_status' => 'unpaid',
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_test_secret');
+
+        $this->call('POST', '/api/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $body)->assertOk()->assertJsonPath('ignored', true);
+    }
+}
