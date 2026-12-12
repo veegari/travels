@@ -137,7 +137,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         $data = $request->validate([
             'itinerary' => ['required', 'string', 'max:10000'],
         ]);
-        DB::table('tours_itinerary')->insert([
+        $this->insertLegacyRow('tours_itinerary', [
             'tour_id' => $tourId,
             'itinerary' => trim($data['itinerary']),
         ]);
@@ -154,7 +154,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'status' => ['required', 'in:0,1'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
-        DB::table('hotels_rooms')->insert([
+        $this->insertLegacyRow('hotels_rooms', [
             'hotel_id' => $hotelId, 'room_type_id' => $data['room_type_id'],
             'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
             'room_desc' => self::ROOM_MARKER, 'room_min_stay' => 1, 'room_order' => 0,
@@ -265,6 +265,23 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'created_at' => now(), 'updated_at' => now(),
         ]));
         return back()->with('status', 'Hotel rate contract created.');
+    }
+
+    private function insertLegacyRow(string $table, array $row): void
+    {
+        abort_unless(in_array($table, ['hotels_rooms', 'tours_itinerary'], true), 404);
+        $lock = 'legacy-inventory-'.substr(sha1($table), 0, 20);
+        $mysql = DB::connection()->getDriverName() === 'mysql';
+        if ($mysql) {
+            $result = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lock]);
+            abort_unless((int) ($result->acquired ?? 0) === 1, 503, 'Inventory update is busy. Try again.');
+        }
+        try {
+            $row['id'] = ((int) DB::table($table)->max('id')) + 1;
+            DB::table($table)->insert($row);
+        } finally {
+            if ($mysql) DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lock]);
+        }
     }
 
     private function authorizeModule(string $module, string $permission): void
