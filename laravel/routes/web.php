@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerBookingController;
+use App\Http\Controllers\TravelSearchController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
