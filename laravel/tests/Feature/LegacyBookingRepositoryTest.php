@@ -6,6 +6,7 @@ use App\Models\CarBooking;
 use App\Models\FlightBooking;
 use App\Models\HotelBooking;
 use App\Models\LegacyUser;
+use App\Models\LegacyUserRole;
 use App\Models\TourBooking;
 use App\Policies\LegacyBookingPolicy;
 use App\Repositories\LegacyBookingRepository;
@@ -18,6 +19,12 @@ class LegacyBookingRepositoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Schema::create('users_roles', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('type_name');
+            $table->text('permissions')->nullable();
+        });
 
         foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $table) {
             Schema::create($table, function (Blueprint $table): void {
@@ -86,6 +93,18 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->assertFalse($policy->view($customer, $otherBooking));
         $this->assertFalse($policy->view($inactive, $booking));
         $this->assertFalse($policy->view($staff, $booking));
+
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'BookingsManager',
+            'permissions' => json_encode(['bookings' => ['page_access' => true, 'edit' => true]]),
+        ]);
+        $manager = (new LegacyUser())->forceFill([
+            'user_type' => 'BookingsManager', 'status' => '1', 'user_id' => 'manager-1',
+        ]);
+
+        $this->assertTrue($policy->viewAny($manager));
+        $this->assertTrue($policy->view($manager, $otherBooking));
+        $this->assertTrue($policy->update($manager, $otherBooking));
     }
 
     private function booking(string $reference, string $userId, string $module): array
