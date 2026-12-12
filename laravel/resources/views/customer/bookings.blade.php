@@ -18,7 +18,7 @@
                             @php($supplierStatus = $bookingData['supplier_booking_status'] ?? 'not recorded')
                             <tr>
                                 <td class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</td><td>{{ ucfirst($module) }}</td>
-                                <td class="text-nowrap">{{ $booking->booking_date ? \\Illuminate\\Support\\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</td>
+                                <td class="text-nowrap">{{ $booking->booking_date ? \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</td>
                                 <td><span class="badge-soft">{{ ucfirst($booking->booking_status ?? 'Pending') }}</span></td>
                                 <td><span class="badge-soft">{{ ucfirst($booking->payment_status ?? 'Unknown') }}</span></td>
                                 <td><span class="badge-soft">{{ ucfirst(str_replace('_', ' ', $supplierStatus)) }}</span></td>
@@ -34,7 +34,7 @@
                             @php($supplierStatus = $bookingData['supplier_booking_status'] ?? 'not recorded')
                             <article class="border rounded-3 p-3">
                                 <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
-                                    <div><div class="small pt-muted">{{ ucfirst($module) }} · {{ $booking->booking_date ? \\Illuminate\\Support\\Carbon::parse($booking->booking_date)->format('d M Y') : 'Date unavailable' }}</div><div class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</div></div>
+                                    <div><div class="small pt-muted">{{ ucfirst($module) }} · {{ $booking->booking_date ? \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d M Y') : 'Date unavailable' }}</div><div class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</div></div>
                                     <div class="fw-bold text-nowrap">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</div>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mb-3">
