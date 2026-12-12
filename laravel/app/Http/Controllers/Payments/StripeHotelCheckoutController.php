@@ -67,9 +67,9 @@ class StripeHotelCheckoutController extends \Illuminate\Routing\Controller
         }
 
         $minorAmount = (int) round($amount * (in_array($currency, [
-            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW',
-            'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
-        ], true) ? 1 : 100));
+            'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
+            'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+        ], true) ? 1 : (in_array($currency, ['BHD', 'JOD', 'KWD', 'OMR', 'TND'], true) ? 1000 : 100)));
 
         $attempt = (int) ($data['stripe_checkout_attempts'] ?? 0) + 1;
         $bookingUrl = route('customer.bookings.show', [
