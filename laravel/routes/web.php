@@ -48,6 +48,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
+    Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
+    Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
