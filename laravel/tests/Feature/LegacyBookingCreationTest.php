@@ -321,6 +321,45 @@ class LegacyBookingCreationTest extends TestCase
         $quotes->revalidate('tours', $payload);
     }
 
+
+    public function test_authenticated_customer_can_request_server_priced_tour_and_car_quotes(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'quote-customer', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+        $this->actingAs($customer);
+
+        $tour = $this->postJson(route('customer.quotes.tours'), [
+            'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1,
+            'childs' => 0, 'infants' => 0, 'currency' => 'USD',
+            'price' => 1,
+        ]);
+        $tour->assertOk()
+            ->assertJsonStructure(['quote', 'summary' => ['module', 'item_name', 'actual_price', 'price_markup', 'currency']])
+            ->assertJsonPath('summary.actual_price', 100);
+
+        $car = $this->postJson(route('customer.quotes.cars'), [
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'adults' => 1, 'childs' => 0, 'currency' => 'USD',
+            'price' => 1,
+        ]);
+        $car->assertOk()
+            ->assertJsonPath('summary.actual_price', 80)
+            ->assertJsonPath('summary.price_markup', 80);
+    }
+
+    public function test_guest_cannot_request_tour_or_car_quote(): void
+    {
+        $this->postJson(route('customer.quotes.tours'), [
+            'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'currency' => 'USD',
+        ])->assertUnauthorized();
+
+        $this->postJson(route('customer.quotes.cars'), [
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+            'adults' => 1, 'currency' => 'USD',
+        ])->assertUnauthorized();
+    }
+
     public function test_quote_cannot_be_replayed_for_another_customer_or_module(): void
     {
         $quotes = app(BookingQuoteService::class);
