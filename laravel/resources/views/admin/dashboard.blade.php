@@ -60,7 +60,7 @@
             <div><h2 class="h5 fw-bold mb-1">Recent bookings</h2><p class="small muted mb-0">Latest reservations recorded by the platform.</p></div>
             <a href="{{ route('admin.bookings.index') }}" class="btn btn-outline-dark btn-sm">View all bookings</a>
         </div>
-        <div class="table-responsive">
+        <div class="d-none d-lg-block table-responsive">
             <table class="table align-middle mb-0">
                 <thead><tr><th>Reference / Date</th><th>Service</th><th>Customer</th><th>Booking</th><th>Payment</th><th>Supplier</th><th class="text-end">Total</th><th></th></tr></thead>
                 <tbody>
@@ -86,6 +86,31 @@
                 @endforelse
                 </tbody>
             </table>
+        </div>
+        <div class="d-lg-none d-grid gap-3">
+            @forelse ($recentBookings as $booking)
+                @php
+                    $data = $bookingDataFor($booking);
+                    $user = is_array($booking->user_data) ? $booking->user_data : (json_decode($booking->user_data ?? '', true) ?: []);
+                    $supplierStatus = $data['supplier_booking_status'] ?? 'not_recorded';
+                    $module = $booking->booking_module;
+                @endphp
+                <article class="border rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                        <div><div class="small muted">{{ ucfirst($module) }} · {{ $booking->booking_date ?: 'Date unavailable' }}</div><div class="fw-bold">{{ $booking->booking_ref_no }}</div></div>
+                        <div class="fw-semibold text-nowrap">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</div>
+                    </div>
+                    <div class="small mb-2">{{ trim(($user['first_name'] ?? $booking->first_name ?? '').' '.($user['last_name'] ?? $booking->last_name ?? '')) ?: 'Customer unavailable' }}</div>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="pill">{{ ucfirst($booking->booking_status ?? 'unknown') }}</span>
+                        <span class="pill {{ ($booking->payment_status ?? '') === 'paid' ? 'pill-success' : 'pill-warning' }}">{{ ucfirst($booking->payment_status ?? 'unknown') }}</span>
+                        <span class="pill {{ in_array($supplierStatus, ['failed','unknown'], true) ? 'pill-danger' : (in_array($supplierStatus, ['pending','processing'], true) ? 'pill-warning' : '') }}">{{ ucfirst(str_replace('_', ' ', $supplierStatus)) }}</span>
+                    </div>
+                    <a class="btn btn-outline-dark w-100" href="{{ route('admin.bookings.show', [$module, $booking->booking_ref_no]) }}">Open booking</a>
+                </article>
+            @empty
+                <p class="text-center py-4 muted mb-0">No bookings have been recorded yet.</p>
+            @endforelse
         </div>
     </section>
 </div>
