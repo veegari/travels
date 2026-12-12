@@ -51,7 +51,7 @@
                         <div class="detail-facts">
                             @if($item->stars)<span>{{ $item->stars }} star rating</span>@endif
                             @if($item->address)<span>{{ $item->address }}</span>@endif
-                            @if($item->phone)<span>{{ $item->phone }}</span>@endif
+                            @if($item->hotel_phone)<span>{{ $item->hotel_phone }}</span>@endif
                         </div>
                         @if($item->managed_rooms->isNotEmpty())
                             <h3>Managed room categories</h3>
