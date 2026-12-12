@@ -169,3 +169,16 @@ The first booking-creation foundation is also in place:
 This is a persistence foundation, not yet an end-to-end booking launch. Trusted quote issuers must be connected to the Laravel search/quote flows for each module. The generic hotel path deliberately rejects managed-inventory quotes until its rack-rate recalculation, row locking, and capacity reservation are implemented in a dedicated atomic workflow. Flight and external hotel supplier booking calls must remain separate from unpaid booking creation and occur only after the payment-verification milestone.
 
 The phone migration is committed but has not been run against any production database. Review and approve it before deployment.
+
+
+## 13. Server-side tour and car quote milestone
+
+Authenticated quote endpoints are available at POST /quotes/tours and POST /quotes/cars. They accept catalogue identifiers, travel date, party counts, pickup airport (cars), and currency; they do not accept a client price, markup, supplier payload, or booking owner.
+
+The tour quote currently supports the legacy manual tours catalogue (supplier=tours). It re-reads the active tour, passenger limits and category flags, tour type, location, currency rates, and applicable B2C markup. The legacy detail calculation excludes infants from the price total; the quote keeps that calculation for compatibility while recording infant count separately. External tour suppliers such as Viator/Tiqets are not yet enabled through these Laravel quote endpoints; they require their own authenticated detail/availability adapters.
+
+The car quote uses the active manual cars catalogue, requires the selected pickup airport to match the car's airport code, checks passenger capacity, converts from the car's stored currency to the requested active currency, and applies the configured B2C markup. The legacy cars flow did not have a separate supplier detail/availability API or rental-duration pricing in the inspected route; this quote therefore preserves its per-car catalogue price and search date/markup behavior rather than inventing rental-day charges.
+
+Both quote types are encrypted, bound to the authenticated customer and module, expire, and are single-use. At booking submission, the server re-reads the catalogue and recalculates currency conversion and markup. A changed price, disabled item, changed passenger capacity, or unavailable currency invalidates the quote and requires a fresh quote. The quote endpoints are rate-limited and protected by the Laravel web authentication/CSRF middleware.
+
+Currency conversion uses the checked-in active currency rates as amounts per unit of the default currency. This corrects a legacy variable-name bug in price_con/price_conn and the cars search route's use of the unconverted price for markup. Verify the configured rate convention with the business owner before rollout if rates have since been maintained differently.
