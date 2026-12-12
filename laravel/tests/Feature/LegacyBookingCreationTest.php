@@ -289,6 +289,54 @@ class LegacyBookingCreationTest extends TestCase
     }
 
 
+
+    public function test_car_booking_requires_all_quoted_travellers_and_saves_requested_pickup_details(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'user_id' => 'car-party-customer', 'user_type' => 'Customer', 'status' => '1',
+            'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
+        ]);
+        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $creator = app(LegacyBookingCreationService::class);
+        $contact = [
+            'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
+            'address' => 'Arusha', 'phone_country_code' => 1, 'phone' => '700000000', 'country' => 'TZ',
+        ];
+        $token = $quotes->quoteCar($customer, [
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
+            'adults' => 2, 'childs' => 0, 'currency' => 'USD',
+        ])['quote_token'];
+
+        try {
+            $creator->create('cars', $token, $customer, $contact, [
+                ['first_name' => 'Asha', 'last_name' => 'Mushi'],
+            ]);
+            $this->fail('A booking must include every traveller in the quote.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertStringContainsString('full name of every traveller', $exception->getMessage());
+        }
+
+        $token = $quotes->quoteCar($customer, [
+            'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
+            'adults' => 2, 'childs' => 0, 'currency' => 'USD',
+        ])['quote_token'];
+        $booking = $creator->create('cars', $token, $customer, $contact, [
+            ['first_name' => 'Asha', 'last_name' => 'Mushi'],
+            ['first_name' => 'Juma', 'last_name' => 'Mushi'],
+        ], [
+            'pickup_location' => 'Kilimanjaro International Airport',
+            'pickup_time' => '10:30',
+            'return_location' => 'Arusha town',
+            'return_time' => '15:00',
+        ]);
+
+        $data = json_decode($booking->booking_data, true);
+        $this->assertSame('Kilimanjaro International Airport', $data['rental_preferences']['pickup_location']);
+        $this->assertSame('10:30', $data['rental_preferences']['pickup_time']);
+        $this->assertSame('Arusha town', $data['rental_preferences']['return_location']);
+        $this->assertSame('15:00', $data['rental_preferences']['return_time']);
+    }
+
     public function test_tour_and_car_quotes_use_current_catalog_prices_currency_rates_and_markup(): void
     {
         $customer = (new LegacyUser())->forceFill([
