@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\LegacyUser;
-use App\\Models\\LegacyUserRole;
-use App\\Repositories\\LegacyBookingRepository;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\View\\View;
+use App\Models\LegacyUser;
+use App\Models\LegacyUserRole;
+use App\Repositories\LegacyBookingRepository;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
-class CustomerController extends \\Illuminate\\Routing\\Controller
+class CustomerController extends \Illuminate\Routing\Controller
 {
     public function index(Request $request): View
     {
