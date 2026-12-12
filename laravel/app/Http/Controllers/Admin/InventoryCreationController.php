@@ -94,7 +94,14 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
 
         $imagePath = $request->file('image')?->store('inventory/'.$module, 'public');
         $now = now()->timestamp;
+        $usesMysql = DB::connection()->getDriverName() === 'mysql';
+        $lockName = 'inventory-create-'.$module;
+        if ($usesMysql) {
+            $lock = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lockName]);
+            abort_unless((int) ($lock->acquired ?? 0) === 1, 503, 'Inventory creation is busy. Please try again.');
+        }
 
+        try {
         if ($module === 'hotels') {
             $row = [
                 'id' => $this->nextId('hotels'),
@@ -178,6 +185,12 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         }
 
         DB::table($module)->insert($row);
+        } finally {
+            if ($usesMysql) {
+                DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
+            }
+        }
+
         return redirect()->route('admin.inventory.edit', [$module, $row['id']])
             ->with('status', 'New '.rtrim($module, 's').' listing created.');
     }
