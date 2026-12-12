@@ -4,10 +4,14 @@ namespace Tests\Feature;
 
 use App\Services\BookingCancellationService;
 use App\Services\StripeRefundService;
+use App\Services\BookingLifecycleNotifier;
+use App\Notifications\BookingLifecycleNotification;
+use App\Repositories\LegacyBookingRepository;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class CancellationRefundManagementTest extends TestCase
@@ -204,7 +208,7 @@ class CancellationRefundManagementTest extends TestCase
             ]),
         ]);
 
-        $matches = app(\\App\\Repositories\\LegacyBookingRepository::class)->forAdmin([
+        $matches = app(LegacyBookingRepository::class)->forAdmin([
             'cancellation_status' => 'confirmed',
             'refund_status' => 'processing',
         ]);
