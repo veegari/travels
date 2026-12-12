@@ -210,7 +210,7 @@ class LegacyBookingCreationTest extends TestCase
             'hotels' => [
                 'price_original' => '200.00', 'price_markup' => '230.00',
                 'currency_original' => 'USD', 'currency_markup' => 'USD',
-                'supplier' => 'supplier-x', 'hotel_id' => 5, 'hotel_name' => 'Test Hotel',
+                'supplier' => 'hotels', 'hotel_id' => 5, 'hotel_name' => 'Test Hotel',
                 'hotel_phone' => '123', 'hotel_email' => 'hotel@example.test',
                 'hotel_website' => 'https://example.test', 'hotel_address' => 'Test address',
                 'room_data' => [['room_id' => 3]], 'checkin' => '2027-01-10', 'checkout' => '2027-01-12',
