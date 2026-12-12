@@ -34,7 +34,17 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'module' => $module,
             'bookingData' => is_array($bookingData) ? $bookingData : [],
             'canPay' => (string) $booking->payment_status !== 'paid'
-                && (string) $booking->booking_status === 'pending',
+                && (string) $booking->booking_status === 'pending'
+                && ! ($module === 'hotels' && (
+                    (string) $booking->supplier === 'hotels'
+                    || ($bookingData['managed_inventory'] ?? false) === true
+                    || ($bookingData['source'] ?? null) === 'hotel_twc_managed_inventory'
+                )),
+            'managedHotelPayment' => $module === 'hotels' && (
+                (string) $booking->supplier === 'hotels'
+                || ($bookingData['managed_inventory'] ?? false) === true
+                || ($bookingData['source'] ?? null) === 'hotel_twc_managed_inventory'
+            ),
         ]);
     }
 
