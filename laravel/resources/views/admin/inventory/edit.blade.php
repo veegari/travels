@@ -78,9 +78,33 @@
         </section>
         <section class="card-panel p-3 p-lg-4 mt-4">
             <h2 class="h5 fw-bold">Rack-rate contracts</h2><p class="small muted">Add seasonal rate lines to an existing active contract. Contract dates and rate labels must cover the stay dates used by the quote engine.</p>
+            <div class="border rounded-3 p-3 mb-4">
+                <h3 class="h6 fw-bold">Create a rate contract</h3>
+                <p class="small muted">Create a supplier contract first, then add its seasonal rate lines below. Only active contracts can supply live quotes.</p>
+                <form method="POST" action="{{ route('admin.inventory.contracts.store') }}" class="row g-2 align-items-end">
+                    @csrf
+                    <div class="col-md-4"><label class="form-label">Contract name</label><input class="form-control" name="contract_name" maxlength="190" required></div>
+                    <div class="col-md-3"><label class="form-label">Supplier</label><input class="form-control" name="supplier_name" maxlength="255" required></div>
+                    <div class="col-md-2"><label class="form-label">Year</label><input class="form-control" type="number" name="contract_year" min="2000" max="2100" value="{{ now()->year }}" required></div>
+                    <div class="col-md-3"><label class="form-label">Currency</label><select class="form-select" name="currency" required>@foreach($currencies as $currency)<option>{{ $currency }}</option>@endforeach</select></div>
+                    <div class="col-md-3"><label class="form-label">Meal plan</label><input class="form-control" name="meal_plan" placeholder="Bed & breakfast"></div>
+                    <div class="col-md-3"><label class="form-label">Contract status</label><select class="form-select" name="status"><option value="draft">Draft</option><option value="active">Active</option><option value="expired">Expired</option></select></div>
+                    <div class="col-md-3"><label class="form-label">Taxes included?</label><select class="form-select" name="taxes_included"><option value="0">No</option><option value="1">Yes</option></select></div>
+                    <div class="col-md-3"><label class="form-label">Supplier email</label><input class="form-control" type="email" name="supplier_email"></div>
+                    <div class="col-md-3"><label class="form-label">Supplier phone</label><input class="form-control" name="supplier_phone"></div>
+                    <div class="col-md-3"><label class="form-label">Check-in time</label><input class="form-control" type="time" name="checkin_time"></div>
+                    <div class="col-md-3"><label class="form-label">Check-out time</label><input class="form-control" type="time" name="checkout_time"></div>
+                    <div class="col-md-3"><label class="form-label">Source document</label><input class="form-control" name="source_document"></div>
+                    <div class="col-12 text-end"><button class="btn btn-outline-dark">Create contract</button></div>
+                </form>
+            </div>
+            <div class="table-responsive mb-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Supplier</th><th>Year</th><th>Currency</th><th>Status</th></tr></thead><tbody>
+            @forelse($contracts as $contract)<tr><td>{{ $contract->contract_name }}</td><td>{{ $contract->supplier_name }}</td><td>{{ $contract->contract_year }}</td><td>{{ $contract->currency }}</td><td><span class="pill {{ $contract->status === 'active' ? 'pill-success' : 'pill-warning' }}">{{ ucfirst($contract->status) }}</span></td></tr>
+            @empty<tr><td colspan="5" class="muted text-center py-3">No contracts created yet.</td></tr>@endforelse
+            </tbody></table></div>
             <form method="POST" action="{{ route('admin.inventory.rates.store',$item->id) }}" class="row g-3 align-items-end">
                 @csrf
-                <div class="col-md-4"><label class="form-label">Active contract</label><select class="form-select" name="contract_id" required><option value="">Select contract</option>@foreach($contracts as $contract)<option value="{{ $contract->id }}">{{ $contract->contract_name }} ({{ $contract->contract_year }})</option>@endforeach</select></div>
+                <div class="col-md-4"><label class="form-label">Active contract</label><select class="form-select" name="contract_id" required><option value="">Select contract</option>@foreach($activeContracts as $contract)<option value="{{ $contract->id }}">{{ $contract->contract_name }} ({{ $contract->contract_year }})</option>@endforeach</select></div>
                 <div class="col-md-3"><label class="form-label">Season</label><input class="form-control" name="season_name" placeholder="High season" required></div>
                 <div class="col-md-3"><label class="form-label">Period label</label><input class="form-control" name="period_label" placeholder="01 Jan - 31 Dec" pattern="[0-9]{1,2} [A-Za-z]{3} - [0-9]{1,2} [A-Za-z]{3}" required></div>
                 <div class="col-md-2"><label class="form-label">Rate type</label><select class="form-select" name="rate_label"><option>Single room</option><option>Double sharing</option><option>Third person sharing</option></select></div>
