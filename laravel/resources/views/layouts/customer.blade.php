@@ -34,6 +34,9 @@
         .badge-soft{background:#eef2f7;color:#47566d;border-radius:30px;padding:.4rem .65rem;font-weight:600}
         @media(max-width:767.98px){.pt-main{padding:22px 0 42px}.pt-content{padding:19px}.pt-sidebar{padding:12px}.pt-sidebar-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.pt-side-link{font-size:.8rem;padding:10px 8px}.pt-title{font-size:1.35rem}}
     </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    @fluxAppearance
     @stack('head')
 </head>
 <body>
@@ -74,5 +77,7 @@
 <footer class="pt-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}</span><span>Secure customer account</span></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
+@livewireScripts
+@fluxScripts
 </body>
 </html>
