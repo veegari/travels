@@ -32,7 +32,7 @@ class LegacyBookingCreationService
         'hotels' => [
             'price_original', 'price_markup', 'agent_fee', 'vat', 'tax', 'gst',
             'first_name', 'last_name', 'email', 'address', 'phone_country_code', 'phone',
-            'country', 'stars', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email',
+            'country', 'phone_e164', 'stars', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email',
             'hotel_website', 'hotel_address', 'room_data', 'location', 'location_cords',
             'hotel_img', 'checkin', 'checkout', 'booking_nights', 'adults', 'childs',
             'child_ages', 'currency_original', 'currency_markup', 'booking_data',
@@ -41,7 +41,7 @@ class LegacyBookingCreationService
         'tours' => [
             'tours_id', 'price_markup', 'agent_fee', 'actual_price', 'first_name',
             'last_name', 'email', 'address', 'phone_country_code', 'phone', 'country',
-            'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original',
+            'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original', 'phone_e164',
             'currency_markup', 'guest', 'booking_data', 'supplier', 'redirect', 'tours_name',
             'tour_type', 'tour_img', 'tour_location', 'tour_latitude', 'tour_longitude',
             'tour_stars', 'module_type', 'pnr',
@@ -112,6 +112,26 @@ class LegacyBookingCreationService
 
         if (in_array($module, ['hotels', 'tours', 'cars'], true)) {
             $attributes = array_merge($attributes, $contact);
+            $country = DB::table('countries')
+                ->where('id', $contact['phone_country_code'] ?? null)
+                ->first(['phonecode']);
+
+            if (! $country) {
+                throw new InvalidArgumentException('Select a valid phone country code.');
+            }
+
+            $dialCode = preg_replace('/\\D+/', '', (string) $country->phonecode);
+            $nationalNumber = preg_replace('/\\D+/', '', (string) ($contact['phone'] ?? ''));
+            if ($dialCode === '' || $nationalNumber === '') {
+                throw new InvalidArgumentException('Enter a valid contact phone number.');
+            }
+
+            if (str_starts_with($nationalNumber, $dialCode)) {
+                $nationalNumber = substr($nationalNumber, strlen($dialCode));
+            }
+            $nationalNumber = ltrim($nationalNumber, '0');
+            $attributes['phone'] = $dialCode;
+            $attributes['phone_e164'] = '+'.$dialCode.$nationalNumber;
         }
 
         $this->assertQuoteRecord($module, $attributes);
