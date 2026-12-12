@@ -48,3 +48,59 @@ jobs:
           php -l ../credentials.php
           php -l ../api/routes/creds.php
           php -l ../_config.php
+
+  mysql-migration:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: phptravels_v9
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, mbstring, openssl, pdo_mysql
+          coverage: none
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+      - name: Install Laravel dependencies
+        working-directory: laravel
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Prepare local environment file
+        working-directory: laravel
+        run: cp .env.example .env
+      - name: Import confirmed legacy schema baseline
+        run: mariadb --host=127.0.0.1 --port=3306 --user=root --password=root phptravels_v9 < install/database.sql
+      - name: Apply Laravel additive migrations to MariaDB
+        working-directory: laravel
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: phptravels_v9
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan migrate --force
+      - name: Verify migrated legacy schema types
+        working-directory: laravel
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: phptravels_v9
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test --filter=LegacySchemaMigrationSmokeTest
