@@ -63,3 +63,24 @@ The password reset migration is not deployed or executed. The new customer accou
 
 
 The customer-facing account pages now share a responsive Umepata/PHPTravel-style layout (Bootstrap 5, Inter typography, dark navy and gold accents). The activation flow includes a throttled resend endpoint. CI feature coverage includes screen rendering, registration, activation, resend activation, legacy-password login and upgrade, password recovery, profile updates, booking isolation, dashboard totals, and wallet balance display.
+
+
+## Public inventory image storage
+
+Inventory uploads are written to Laravel's `public` disk under `storage/app/public/inventory`. The public URL is served through `public/storage`.
+
+Composer's `post-autoload-dump` script runs `php artisan storage:link --force` after dependency installation, so the storage symlink is created or refreshed during a normal Laravel Cloud build/deploy. If the deployment process skips Composer scripts, add this command to its deployment commands and run it from the Laravel application root:
+
+```sh
+php artisan storage:link --force
+```
+
+The web process must have write access to `storage/app/public`. Uploaded files are not stored in the database; legacy image paths remain supported and are not deleted by the new gallery manager.
+
+## Managed inventory content
+
+The admin inventory manager now supports hotel amenities, tour inclusions/exclusions, hotel/tour/car galleries, per-language hotel/tour/car name-description-policy translations, and managed hotel room blocked dates. Hotel and tour galleries/translations use the legacy PHPTravel tables. Car gallery and translation storage and the hotel room calendar use additive tables created by `2026_12_12_000004_create_inventory_content_tables`.
+
+The blocked-date calendar is enforced by the managed hotel quote and reservation service. A blocked night makes the selected room unavailable for the stay; checkout dates are exclusive, matching the booking date-range convention. Admin date ranges are inclusive at both ends.
+
+Apply additive migrations only to a reviewed staging database first, after a backup and a schema comparison. Do not run migrations against production until the deployment and rollback plan is approved.
