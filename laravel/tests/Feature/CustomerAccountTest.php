@@ -350,6 +350,45 @@ class CustomerAccountTest extends TestCase
             ->assertSee('USD 2,500.00');
     }
 
+    public function test_pending_customer_can_request_a_new_activation_email(): void
+    {
+        Mail::shouldReceive('raw')->once();
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456132', 'first_name' => 'Asha', 'last_name' => 'Mushi',
+            'email' => 'resend@example.test', 'email_code' => '123456',
+            'password' => md5('password123'), 'status' => '0', 'currency_id' => 'USD', 'user_type' => 'Customer',
+        ]);
+
+        $this->post(route('customer.activation.resend'), ['email' => 'RESEND@example.test'])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertNotSame('123456', $user->fresh()->email_code);
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $user->fresh()->email_code);
+    }
+
+    public function test_customer_dashboard_shows_booking_and_payment_summary(): void
+    {
+        $user = LegacyUser::query()->create([
+            'user_id' => '20261211123456133', 'first_name' => 'Asha', 'last_name' => 'Mushi',
+            'email' => 'dashboard@example.test', 'password' => md5('password123'),
+            'status' => '1', 'currency_id' => 'USD', 'user_type' => 'Customer',
+        ]);
+        DB::table('flights_bookings')->insert([
+            'user_id' => $user->user_id, 'booking_ref_no' => 'DASH-PAID', 'payment_status' => 'paid',
+        ]);
+        DB::table('cars_bookings')->insert([
+            'user_id' => $user->user_id, 'booking_ref_no' => 'DASH-UNPAID', 'payment_status' => 'unpaid',
+        ]);
+
+        $this->actingAs($user)->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertSee('USD 0.00')
+            ->assertSee('Total bookings')
+            ->assertSee('2')
+            ->assertSee('Awaiting payment');
+    }
+
     public function test_dashboard_requires_authentication(): void
     {
         $this->get(route('customer.dashboard'))->assertRedirect(route('login'));
