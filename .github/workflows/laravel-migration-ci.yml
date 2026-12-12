@@ -48,6 +48,8 @@ jobs:
           php -l ../credentials.php
           php -l ../api/routes/creds.php
           php -l ../_config.php
+          php -l ../admin/_config.php
+          php -l ../api/config.php
 
   mysql-migration:
     runs-on: ubuntu-latest
