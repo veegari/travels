@@ -79,8 +79,10 @@ jobs:
       - name: Prepare local environment file
         working-directory: laravel
         run: cp .env.example .env
+      - name: Prepare schema-only fixture from confirmed legacy dump
+        run: awk 'BEGIN { skip = 0 } /^[[:space:]]*INSERT INTO / { skip = 1 } skip { if ($0 ~ /;[[:space:]]*$/) skip = 0; next } { print }' install/database.sql > /tmp/legacy-schema.sql
       - name: Import confirmed legacy schema baseline
-        run: mariadb --skip-ssl --host=127.0.0.1 --port=3306 --user=root --password=root phptravels_v9 < install/database.sql
+        run: mariadb --skip-ssl --host=127.0.0.1 --port=3306 --user=root --password=root phptravels_v9 < /tmp/legacy-schema.sql
       - name: Apply Laravel additive migrations to MariaDB
         working-directory: laravel
         env:
