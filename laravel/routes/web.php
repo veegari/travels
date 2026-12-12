@@ -8,7 +8,7 @@ use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::view('/', 'welcome')->name('home');\nRoute::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->name('travel.search');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
