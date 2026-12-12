@@ -72,12 +72,17 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'guests.*.first_name' => ['required', 'string', 'max:100'],
             'guests.*.last_name' => ['required', 'string', 'max:100'],
             'booking_details' => ['sometimes', 'array'],
-            'booking_details.pickup_location' => ['required_if:module,cars', 'nullable', 'string', 'max:255'],
-            'booking_details.pickup_time' => ['required_if:module,cars', 'nullable', 'date_format:H:i'],
-            'booking_details.return_location' => ['required_if:module,cars', 'nullable', 'string', 'max:255'],
-            'booking_details.return_time' => ['required_if:module,cars', 'nullable', 'date_format:H:i'],
             'booking_details.notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
+
+        if ($module === 'cars') {
+            $rules += [
+                'booking_details.pickup_location' => ['required', 'string', 'max:255'],
+                'booking_details.pickup_time' => ['required', 'date_format:H:i'],
+                'booking_details.return_location' => ['required', 'string', 'max:255'],
+                'booking_details.return_time' => ['required', 'date_format:H:i'],
+            ];
+        }
 
         if ($module !== 'flights') {
             $rules += [
