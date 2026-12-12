@@ -32,6 +32,8 @@ class BookingController extends \Illuminate\Routing\Controller
             'booking_status' => ['nullable', 'in:pending,confirmed,cancelled,failed'],
             'payment_status' => ['nullable', 'in:paid,unpaid,refunded,failed'],
             'supplier_booking_status' => ['nullable', 'in:not_recorded,not_required,awaiting_payment,processing,confirmed,pending,failed,unknown'],
+            'cancellation_status' => ['nullable', 'in:not_requested,requested,pending_supplier,confirmed,rejected,unknown'],
+            'refund_status' => ['nullable', 'in:not_requested,eligible,processing,succeeded,failed,unknown,not_required'],
             'supplier' => ['nullable', 'string', 'max:100'],
             'booking_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
@@ -60,6 +62,8 @@ class BookingController extends \Illuminate\Routing\Controller
                     true
                 ))->count(),
                 'supplierFailed' => $all->filter(fn ($booking) => ($this->bookingData($booking)['supplier_booking_status'] ?? '') === 'failed')->count(),
+                'cancellationOpen' => $all->filter(fn ($booking) => in_array($this->bookingData($booking)['cancellation_status'] ?? '', ['requested', 'pending_supplier', 'unknown'], true))->count(),
+                'refundOpen' => $all->filter(fn ($booking) => in_array($this->bookingData($booking)['refund_status'] ?? '', ['eligible', 'processing', 'unknown'], true))->count(),
             ],
         ]);
     }
@@ -116,10 +120,11 @@ class BookingController extends \Illuminate\Routing\Controller
             default => 'The supplier booking remains unsuccessful. Review the supplier response before retrying.',
         };
 
+        $notifier->send($module, $reference, 'Booking refund update', 'Your refund status is now '.$result['refund_status'].'.');
         return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
     }
 
-    public function resolveCancellation(string $module, string $reference, Request $request, LegacyBookingRepository $bookings, BookingCancellationService $cancellations): RedirectResponse
+    public function resolveCancellation(string $module, string $reference, Request $request, LegacyBookingRepository $bookings, BookingCancellationService $cancellations, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         $booking = $bookings->findForAdmin($module, $reference);
@@ -136,11 +141,12 @@ class BookingController extends \Illuminate\Routing\Controller
             return back()->withErrors(['cancellation' => $exception->getMessage()]);
         }
 
+        $notifier->send($module, $reference, 'Booking cancellation update', 'Your cancellation request status is now '.$result['cancellation_status'].'.');
         return redirect()->route('admin.bookings.show', [$module, $reference])
             ->with('status', 'Cancellation status recorded: '.$result['cancellation_status'].'.');
     }
 
-    public function refundCancellation(string $module, string $reference, LegacyBookingRepository $bookings, StripeRefundService $refunds): RedirectResponse
+    public function refundCancellation(string $module, string $reference, LegacyBookingRepository $bookings, StripeRefundService $refunds, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         $booking = $bookings->findForAdmin($module, $reference);
