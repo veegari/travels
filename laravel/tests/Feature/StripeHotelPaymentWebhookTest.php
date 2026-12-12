@@ -34,6 +34,7 @@ class StripeHotelPaymentWebhookTest extends TestCase
             'type' => 'checkout.session.completed',
             'data' => ['object' => [
                 'object' => 'checkout.session',
+                'mode' => 'payment',
                 'id' => 'cs_123',
                 'client_reference_id' => 'BOOKING-123',
                 'payment_status' => 'paid',
@@ -79,6 +80,7 @@ class StripeHotelPaymentWebhookTest extends TestCase
             'type' => 'checkout.session.completed',
             'data' => ['object' => [
                 'object' => 'checkout.session',
+                'mode' => 'payment',
                 'payment_status' => 'unpaid',
             ]],
         ], JSON_THROW_ON_ERROR);
