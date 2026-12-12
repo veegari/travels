@@ -38,18 +38,18 @@
                     <div><h2 class="h5 fw-bold mb-1">Operational attention</h2><p class="small muted mb-0">Items that may need staff review.</p></div>
                     <a href="{{ route('admin.bookings.index') }}" class="small fw-semibold">Open booking manager</a>
                 </div>
-                @php($attention = [
-                    ['label' => 'Supplier failures', 'count' => $summary['supplierFailed'], 'status' => 'failed'],
-                    ['label' => 'Awaiting supplier confirmation', 'count' => $summary['awaitingSupplier'], 'status' => 'pending'],
-                    ['label' => 'Cancellation requests', 'count' => $summary['cancellations'], 'status' => 'cancellation'],
-                    ['label' => 'Refunds requiring review', 'count' => $summary['refunds'], 'status' => 'refund'],
-                ])
-                @foreach ($attention as $item)
-                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                        <span>{{ $item['label'] }}</span>
-                        <span class="pill {{ $item['count'] > 0 ? 'pill-warning' : 'pill-success' }}">{{ number_format($item['count']) }}</span>
-                    </div>
-                @endforeach
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Supplier failures</span><span class="pill {{ $summary['supplierFailed'] > 0 ? 'pill-warning' : 'pill-success' }}">{{ number_format($summary['supplierFailed']) }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Awaiting supplier confirmation</span><span class="pill {{ $summary['awaitingSupplier'] > 0 ? 'pill-warning' : 'pill-success' }}">{{ number_format($summary['awaitingSupplier']) }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Cancellation requests</span><span class="pill {{ $summary['cancellations'] > 0 ? 'pill-warning' : 'pill-success' }}">{{ number_format($summary['cancellations']) }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Refunds requiring review</span><span class="pill {{ $summary['refunds'] > 0 ? 'pill-warning' : 'pill-success' }}">{{ number_format($summary['refunds']) }}</span>
+                </div>
                 <p class="small muted mt-3 mb-0">Counts cover all four legacy booking modules. Use the booking manager to filter and inspect individual records.</p>
             </section>
         </div>
