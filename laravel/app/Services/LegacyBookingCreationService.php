@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CarBooking;
+use App\Models\FlightBooking;
+use App\Models\HotelBooking;
+use App\Models\LegacyBooking;
+use App\Models\LegacyUser;
+use App\Models\TourBooking;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
+
+class LegacyBookingCreationService
+{
+    private const MODELS = [
+        'flights' => FlightBooking::class,
+        'hotels' => HotelBooking::class,
+        'tours' => TourBooking::class,
+        'cars' => CarBooking::class,
+    ];
+
+    private const COLUMNS = [
+        'flights' => [
+            'module_type', 'flight_type', 'price_original', 'price_markup', 'agent_fee',
+            'checkin', 'checkout', 'booking_nights', 'adults', 'childs', 'infants',
+            'currency_original', 'currency_markup', 'booking_data', 'supplier', 'guest',
+            'routes', 'nationality',
+        ],
+        'hotels' => [
+            'price_original', 'price_markup', 'agent_fee', 'vat', 'tax', 'gst',
+            'first_name', 'last_name', 'email', 'address', 'phone_country_code', 'phone',
+            'country', 'stars', 'hotel_id', 'hotel_name', 'hotel_phone', 'hotel_email',
+            'hotel_website', 'hotel_address', 'room_data', 'location', 'location_cords',
+            'hotel_img', 'checkin', 'checkout', 'booking_nights', 'adults', 'childs',
+            'child_ages', 'currency_original', 'currency_markup', 'booking_data',
+            'supplier', 'guest', 'nationality', 'module_type', 'pnr',
+        ],
+        'tours' => [
+            'tours_id', 'price_markup', 'agent_fee', 'actual_price', 'first_name',
+            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'country',
+            'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original',
+            'currency_markup', 'guest', 'booking_data', 'supplier', 'redirect', 'tours_name',
+            'tour_type', 'tour_img', 'tour_location', 'tour_latitude', 'tour_longitude',
+            'tour_stars', 'module_type', 'pnr',
+        ],
+        'cars' => [
+            'car_id', 'price_markup', 'agent_fee', 'actual_price', 'first_name',
+            'last_name', 'email', 'address', 'phone_country_code', 'phone', 'country',
+            'booking_additional_notes', 'infants', 'adults', 'childs', 'currency_original',
+            'currency_markup', 'booking_data', 'supplier', 'redirect', 'cars_name',
+            'car_img', 'car_location', 'car_stars', 'module_type', 'pnr',
+        ],
+    ];
+
+    public function __construct(private readonly BookingQuoteService $quotes)
+    {
+    }
+
+    public function create(
+        string $module,
+        string $quoteToken,
+        LegacyUser $customer,
+        array $contact,
+        array $guests,
+    ): LegacyBooking {
+        if (! isset(self::MODELS[$module]) || (string) $customer->status !== '1' || $customer->user_type !== 'Customer') {
+            throw new InvalidArgumentException('Only active customer accounts can create bookings.');
+        }
+
+        $quote = $this->quotes->resolve($quoteToken, $module, (string) $customer->user_id);
+        $record = $quote['record'];
+
+        // Managed hotel inventory has a separate lock/rack-rate reservation workflow.
+        // Never let the generic supplier-quote path bypass that inventory transaction.
+        if ($module === 'hotels' && ! empty($quote['managed_inventory'])) {
+            throw new LogicException('Managed hotel inventory must use its dedicated atomic reservation workflow.');
+        }
+
+        $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
+        $attributes['module_type'] = $module;
+        $attributes['booking_ref_no'] = $this->newReference();
+        $attributes['booking_date'] = now()->toDateString();
+        $attributes['booking_status'] = 'pending';
+        $attributes['payment_status'] = 'unpaid';
+        $attributes['user_id'] = (string) $customer->user_id;
+        $attributes['user_data'] = json_encode([
+            'user_id' => (string) $customer->user_id,
+            'first_name' => $customer->first_name,
+            'last_name' => $customer->last_name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+        ], JSON_THROW_ON_ERROR);
+        $attributes['guest'] = json_encode($guests, JSON_THROW_ON_ERROR);
+
+        if (in_array($module, ['hotels', 'tours', 'cars'], true)) {
+            $attributes = array_merge($attributes, $contact);
+        }
+
+        $this->assertQuoteRecord($module, $attributes);
+
+        return DB::transaction(function () use ($module, $attributes): LegacyBooking {
+            $model = self::MODELS[$module];
+
+            return $model::query()->forceCreate($attributes);
+        });
+    }
+
+    private function assertQuoteRecord(string $module, array $attributes): void
+    {
+        $required = match ($module) {
+            'flights' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'booking_data', 'routes'],
+            'hotels' => ['price_original', 'price_markup', 'currency_original', 'supplier', 'hotel_id', 'hotel_name', 'room_data', 'checkin', 'checkout'],
+            'tours' => ['tours_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'tours_name'],
+            'cars' => ['car_id', 'price_markup', 'actual_price', 'currency_original', 'supplier', 'cars_name'],
+        };
+
+        foreach ($required as $field) {
+            if (! array_key_exists($field, $attributes) || $attributes[$field] === null || $attributes[$field] === '') {
+                throw new InvalidArgumentException("The verified {$module} quote is missing {$field}.");
+            }
+        }
+    }
+
+    private function newReference(): string
+    {
+        do {
+            $reference = now()->format('Ymd').Str::upper(Str::random(9));
+            $exists = collect(self::MODELS)->contains(
+                fn (string $model): bool => $model::query()->where('booking_ref_no', $reference)->exists()
+            );
+        } while ($exists);
+
+        return $reference;
+    }
+}
