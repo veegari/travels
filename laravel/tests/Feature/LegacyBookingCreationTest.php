@@ -296,7 +296,7 @@ class LegacyBookingCreationTest extends TestCase
             'user_id' => 'car-party-customer', 'user_type' => 'Customer', 'status' => '1',
             'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
         ]);
-        $quotes = app(\\App\\Services\\LegacyManualQuoteService::class);
+        $quotes = app(\App\Services\LegacyManualQuoteService::class);
         $creator = app(LegacyBookingCreationService::class);
         $contact = [
             'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
