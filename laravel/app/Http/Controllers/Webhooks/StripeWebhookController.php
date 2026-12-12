@@ -43,7 +43,7 @@ class StripeWebhookController extends \Illuminate\Routing\Controller
                 if (in_array($status, ['succeeded', 'failed', 'canceled'], true)) {
                     $module = strtolower((string) ($refund['metadata']['module'] ?? ''));
                     $reference = (string) ($refund['metadata']['booking_reference'] ?? '');
-                    app(\\App\\Services\\BookingLifecycleNotifier::class)->send(
+                    app(\App\Services\BookingLifecycleNotifier::class)->send(
                         $module,
                         $reference,
                         'Booking refund update',
