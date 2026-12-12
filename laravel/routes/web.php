@@ -46,6 +46,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
+    Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
