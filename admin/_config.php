@@ -14,5 +14,7 @@ $db = new Medoo([
 'host' => server,
 'database' => dbname,
 'username' => username,
-'password' => password
+'password' => password,
+'port' => dbport,
+'option' => legacyMysqlPdoOptions(),
 ]);
