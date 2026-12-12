@@ -152,3 +152,13 @@
 .detail-address{grid-column:1/-1}
 .detail-booking-form[hidden]{display:none}
 @media(max-width:520px){.detail-form-grid{grid-template-columns:1fr}.detail-address{grid-column:auto}}
+
+.detail-form-help{font-size:10px;color:#788597;line-height:1.6;margin:-4px 0 10px}
+.detail-notes-label{display:grid;gap:6px;margin-top:12px;color:#526174;font-size:10px;font-weight:800}
+.detail-notes-label textarea{width:100%;border:1px solid #dfe4ea;border-radius:6px;padding:9px;background:#fff;color:#25364b;font:inherit;font-size:11px;resize:vertical}
+.detail-booking-review{margin-top:18px;padding:16px;border:1px solid #e4e8ed;border-radius:9px;background:#f8fafb}
+.detail-booking-review h3{font:800 15px var(--font-display);color:#0b2443;margin:0 0 12px}
+.detail-booking-review dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0}
+.detail-booking-review dt{font-size:10px;color:#788597}.detail-booking-review dd{font-size:11px;font-weight:800;color:#20334a;text-align:right;margin:0}
+.detail-booking-review p{font-size:10px;line-height:1.6;color:#788597;margin:12px 0}
+.detail-review-edit{display:block;border:0;background:transparent;color:#526174;font-size:10px;font-weight:800;margin-top:8px;padding:6px 0;cursor:pointer}
