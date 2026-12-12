@@ -105,6 +105,14 @@ class StripeRefundService
         }
 
         $refund = $response->json();
+        if ((string) ($refund['payment_intent'] ?? '') !== (string) $decision['booking']->transaction_id
+            || ! is_numeric($refund['amount'] ?? null)
+            || (int) $refund['amount'] !== (int) $decision['amount']
+            || strtolower((string) ($refund['currency'] ?? '')) !== strtolower((string) $decision['currency'])
+            || trim((string) ($refund['id'] ?? '')) === '') {
+            return $this->storeOutcome($module, $reference, 'unknown', null, 'Stripe returned refund details that do not match the requested booking refund. Reconcile in Stripe before further action.');
+        }
+
         $state = match ($refund['status'] ?? '') {
             'succeeded' => 'succeeded',
             'pending' => 'processing',
