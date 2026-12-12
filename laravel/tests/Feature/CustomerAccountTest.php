@@ -347,7 +347,7 @@ class CustomerAccountTest extends TestCase
 
         $this->actingAs($user)->get(route('customer.wallet'))
             ->assertOk()
-            ->assertSee('USD 2500');
+            ->assertSee('USD 2,500.00');
     }
 
     public function test_dashboard_requires_authentication(): void
