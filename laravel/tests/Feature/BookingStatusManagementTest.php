@@ -147,6 +147,50 @@ class BookingStatusManagementTest extends TestCase
             ->assertSee('Retry supplier booking');
     }
 
+    public function test_authorized_booking_manager_can_open_admin_dashboard_with_cross_module_operational_summary(): void
+    {
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'BookingsManager',
+            'permissions' => json_encode(['bookings' => ['page_access' => true, 'edit' => true]]),
+        ]);
+        $this->insertBooking('flights_bookings', 'FL-DASH-PAID', 'customer-1', 'paid', 'confirmed', [
+            'supplier_booking_status' => 'confirmed',
+        ]);
+        $this->insertBooking('hotels_bookings', 'HT-DASH-FAILED', 'customer-2', 'paid', 'pending', [
+            'supplier_booking_status' => 'failed',
+            'cancellation_status' => 'requested',
+            'refund_status' => 'eligible',
+        ]);
+        $this->insertBooking('cars_bookings', 'CA-DASH-UNPAID', 'customer-3', 'unpaid', 'pending', [
+            'supplier_booking_status' => 'pending',
+        ]);
+
+        $this->actingAs($this->user('BookingsManager', 'manager-1'));
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('Administration dashboard')
+            ->assertSee('Total bookings')
+            ->assertSee('3')
+            ->assertSee('Payments received')
+            ->assertSee('Awaiting payment')
+            ->assertSee('Supplier failures')
+            ->assertSee('Open cancellations')
+            ->assertSee('Open refunds')
+            ->assertSee('FL-DASH-PAID')
+            ->assertSee('HT-DASH-FAILED')
+            ->assertSee('CA-DASH-UNPAID');
+    }
+
+    public function test_customer_and_staff_without_booking_access_cannot_open_admin_dashboard(): void
+    {
+        $this->actingAs($this->user('Customer', 'customer-1'));
+        $this->get('/admin')->assertForbidden();
+
+        $this->actingAs($this->user('Support', 'staff-1'));
+        $this->get('/admin')->assertForbidden();
+    }
+
     public function test_supplier_retry_is_only_exposed_to_staff_with_edit_permission_and_failure_state(): void
     {
         LegacyUserRole::query()->forceCreate([
