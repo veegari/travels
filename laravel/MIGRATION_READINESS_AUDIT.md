@@ -47,7 +47,7 @@ A green SQLite suite does **not** prove MySQL enum, column-width, collation, loc
 - **Admin booking pagination:** the repository currently loads matching bookings from all four legacy tables into a collection and paginates in PHP. Replace with database-level pagination/filtering before substantial booking volume.
 - **Migration rollback review:** rollback of widened hotel/tour contact fields can truncate newly saved values. Do not run rollback blindly. The migration was also corrected during this audit to preserve the legacy `cars_bookings.address` `TEXT` type in both directions; converting it to `VARCHAR(500)` or rolling it back to `VARCHAR(250)` could have truncated existing or newly saved addresses.
 - **Schema-based integration tests:** add a MySQL/MariaDB CI job using a sanitized schema fixture derived from the actual live database, then run migrations and critical booking/payment flows against it.
-- **Dependency reproducibility:** `laravel/composer.lock` is absent, so CI resolves dependency versions at install time instead of installing a pinned dependency graph. Generate and commit the lockfile after the Laravel major-version decision, then use locked installs for CI and deployment.
+- **Dependency reproducibility:** `laravel/composer.lock` is still absent. The Laravel 12 dependency change passes CI, but Composer explicitly reports that it is resolving latest compatible dependencies rather than installing a pinned graph. Generate and commit `composer.lock`, then use locked installs for CI and deployment.
 
 ### P2 — Follow-up work
 
@@ -82,3 +82,8 @@ The legacy SQL dump confirms that `cars_bookings.address` is a `TEXT` column, wh
 The current migration branch is **476 commits ahead and 2 commits behind** `master` (diverged). The two master-only commits have not been merged or cherry-picked; review their file-level changes before integrating branches.
 
 The agreed application stack still needs to be reconciled: the project discussion selected Laravel 12 with Livewire 4, Tailwind CSS 4 and Flux UI Free, while this branch's Composer manifest requires Laravel 13.17 and PHP 8.4. The branch currently has no `composer.lock` or `package.json`; do not treat dependency resolution or the frontend stack as release-ready.
+
+
+## Laravel 12 alignment follow-up
+
+The Composer manifest now targets PHP `^8.2`, Laravel Framework `^12.0`, Tinker `^2.10`, and PHPUnit `^11.5`. GitHub Actions completed successfully after this change: 97 tests and 393 assertions passed. CI still reports the missing-lockfile notice and Node.js toolchain deprecation warnings. The lockfile and frontend stack are not yet complete.
