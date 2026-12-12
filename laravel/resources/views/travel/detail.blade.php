@@ -11,6 +11,17 @@
             <span class="eyebrow eyebrow-dark">{{ strtoupper($module === 'cars' ? 'CAR RENTAL' : rtrim($module, 's')) }}</span>
             <h1>{{ $item->name }}</h1>
             <p>{{ $module === 'hotels' ? trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') : ($item->location ?? $item->car_city ?? '') }}</p>
+            @if($languages->isNotEmpty())
+                <form method="GET" class="d-flex align-items-center gap-2 mt-3" style="max-width:260px">
+                    <label for="detail-language" class="small mb-0">Language</label>
+                    <select id="detail-language" class="form-select form-select-sm" name="lang" onchange="this.form.submit()">
+                        <option value="">Default</option>
+                        @foreach($languages as $language)
+                            <option value="{{ $language->language_code }}" @selected($selectedLanguage === $language->language_code)>{{ $language->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
         </div>
     </section>
 
