@@ -79,13 +79,13 @@ class CancellationRefundManagementTest extends TestCase
 
     public function test_customer_cannot_request_cancellation_for_another_users_booking(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         app(BookingCancellationService::class)->request('flights', 'FL-CANCEL-100', 'different-customer', 'Travel plans have changed.');
     }
 
     public function test_refund_is_rejected_until_cancellation_is_confirmed(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         app(StripeRefundService::class)->requestFullRefund('flights', 'FL-CANCEL-100');
     }
 
