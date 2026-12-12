@@ -10,7 +10,7 @@
     @php
         $supplierState = $bookingData['supplier_booking_status'] ?? 'not_recorded';
         $isPaid = (string) $booking->payment_status === 'paid';
-        $canRetry = $isPaid && $supplierState === 'failed' && auth()->user()->user_type !== 'Customer';
+        $canRetry = $isPaid && $supplierState === 'failed' && $canRetry;
     @endphp
 
     <div class="row g-3 mb-4">
