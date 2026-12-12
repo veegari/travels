@@ -69,6 +69,14 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'quote' => ['required', 'string', 'max:20000'],
             'guests' => ['required', 'array', 'min:1', 'max:20'],
             'guests.*' => ['required', 'array'],
+            'guests.*.first_name' => ['required', 'string', 'max:100'],
+            'guests.*.last_name' => ['required', 'string', 'max:100'],
+            'booking_details' => ['sometimes', 'array'],
+            'booking_details.pickup_location' => ['required_if:module,cars', 'nullable', 'string', 'max:255'],
+            'booking_details.pickup_time' => ['required_if:module,cars', 'nullable', 'date_format:H:i'],
+            'booking_details.return_location' => ['required_if:module,cars', 'nullable', 'string', 'max:255'],
+            'booking_details.return_time' => ['required_if:module,cars', 'nullable', 'date_format:H:i'],
+            'booking_details.notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
 
         if ($module !== 'flights') {
@@ -92,6 +100,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
                 Auth::user(),
                 $validated['contact'] ?? [],
                 $validated['guests'],
+                $validated['booking_details'] ?? [],
             );
         } catch (InvalidArgumentException|LogicException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
