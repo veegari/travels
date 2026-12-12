@@ -15,7 +15,7 @@ interface HotelSupplier
 
     /**
      * Submit the native provider payload using a stable platform booking reference
-     * as the provider idempotency key. Return status: confirmed, pending or failed,
+     * as the provider idempotency or correlation key. Return status: confirmed, pending or failed,
      * plus optional pnr, raw_response and error fields.
      */
     public function book(array $bookingData, string $idempotencyKey): array;
