@@ -1,8 +1,8 @@
 import './bootstrap';
 
 
-// Homepage travel-search tabs. Search submission is intentionally held until
-// public availability/result endpoints are implemented for each module.
+// Storefront search tabs. Managed hotel, tour and car searches submit to Laravel GET routes;
+// flight search remains a clear placeholder until a supplier is connected.
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-travel-search]').forEach((search) => {
         const tabs = [...search.querySelectorAll('[data-search-tab]')];
@@ -42,14 +42,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         panels.forEach((panel) => {
-            panel.addEventListener('submit', (event) => {
-                event.preventDefault();
-                if (!panel.reportValidity()) return;
-                if (feedback) {
-                    feedback.textContent = 'Your details are ready. Live search results are not connected yet, so nothing has been sent or booked.';
-                    feedback.classList.add('is-notice');
-                }
-            });
+            if (panel.dataset.searchPanel === 'flights') {
+                panel.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    if (!panel.reportValidity()) return;
+                    if (feedback) {
+                        feedback.textContent = 'Flight supplier availability is not connected yet. No search or booking has been submitted.';
+                        feedback.classList.add('is-notice');
+                    }
+                });
+            }
         });
 
         activate('flights');
