@@ -24,6 +24,99 @@ class LegacyBookingCreationTest extends TestCase
         });
         DB::table('countries')->insert(['id' => 1, 'phonecode' => '255']);
 
+        Schema::create('currencies', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name', 3);
+            $table->string('rate');
+            $table->string('status');
+            $table->string('default');
+        });
+        DB::table('currencies')->insert([
+            ['id' => 1, 'name' => 'USD', 'rate' => '1', 'status' => '1', 'default' => '1'],
+            ['id' => 2, 'name' => 'EUR', 'rate' => '0.9', 'status' => '1', 'default' => '0'],
+        ]);
+        Schema::create('modules', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name');
+            $table->string('type');
+            $table->string('status');
+        });
+        DB::table('modules')->insert([
+            ['id' => 3, 'name' => 'tours', 'type' => 'tours', 'status' => '1'],
+            ['id' => 4, 'name' => 'cars', 'type' => 'cars', 'status' => '1'],
+        ]);
+        Schema::create('locations', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('city');
+        });
+        DB::table('locations')->insert(['id' => 1, 'city' => 'Arusha']);
+        Schema::create('markups', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('type');
+            $table->string('module_id');
+            $table->string('user_id')->nullable();
+            $table->string('status');
+            $table->string('b2c_markup')->nullable();
+            $table->string('user_markup')->nullable();
+            $table->string('location')->nullable();
+            $table->date('from_date')->nullable();
+            $table->date('to_date')->nullable();
+        });
+        Schema::create('tours_types', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name');
+        });
+        DB::table('tours_types')->insert(['id' => 1, 'name' => 'Private']);
+        Schema::create('tours', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name');
+            $table->string('status');
+            $table->integer('tour_type')->nullable();
+            $table->string('location')->nullable();
+            $table->string('img')->nullable();
+            $table->string('stars')->nullable();
+            $table->string('rating')->nullable();
+            $table->string('tour_latitude')->nullable();
+            $table->string('tour_longitude')->nullable();
+            $table->string('policy')->nullable();
+            $table->decimal('tour_adult_price', 12, 2);
+            $table->decimal('tour_child_price', 12, 2);
+            $table->decimal('tour_infant_price', 12, 2);
+            $table->integer('tour_max_adults');
+            $table->integer('tour_max_child');
+            $table->integer('tour_max_infant');
+            $table->integer('adult_status');
+            $table->integer('child_status');
+            $table->integer('infant_status');
+        });
+        DB::table('tours')->insert([
+            'id' => 7, 'name' => 'Test Tour', 'status' => '1', 'tour_type' => 1,
+            'location' => 'Arusha', 'img' => 'tour.jpg', 'stars' => '5',
+            'tour_latitude' => '-3.3', 'tour_longitude' => '36.7', 'policy' => 'Terms',
+            'tour_adult_price' => 100, 'tour_child_price' => 50, 'tour_infant_price' => 0,
+            'tour_max_adults' => 8, 'tour_max_child' => 8, 'tour_max_infant' => 4,
+            'adult_status' => 1, 'child_status' => 1, 'infant_status' => 1,
+        ]);
+        Schema::create('cars', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name');
+            $table->string('status');
+            $table->string('airport_code');
+            $table->string('currency');
+            $table->string('car_city');
+            $table->string('img')->nullable();
+            $table->string('stars')->nullable();
+            $table->integer('car_passengers')->nullable();
+            $table->decimal('price', 12, 2);
+            $table->string('rating')->nullable();
+        });
+        DB::table('cars')->insert([
+            'id' => 8, 'name' => 'Test Car', 'status' => '1', 'airport_code' => 'ARK',
+            'currency' => 'USD', 'car_city' => 'Arusha', 'img' => 'car.jpg',
+            'stars' => '4', 'car_passengers' => 4, 'price' => 80, 'rating' => '4',
+        ]);
+
+
         foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $tableName) {
             Schema::create($tableName, function (Blueprint $table): void {
                 $table->increments('booking_id');
@@ -141,7 +234,19 @@ class LegacyBookingCreationTest extends TestCase
 
         $creator = app(LegacyBookingCreationService::class);
         foreach ($records as $module => $record) {
-            $quote = app(BookingQuoteService::class)->issue($module, 'customer-42', ['record' => $record]);
+            if ($module === 'tours') {
+                $quote = app(\\App\\Services\\LegacyManualQuoteService::class)->quoteTour($customer, [
+                    'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'childs' => 0,
+                    'infants' => 0, 'currency' => 'USD',
+                ])['quote_token'];
+            } elseif ($module === 'cars') {
+                $quote = app(\\App\\Services\\LegacyManualQuoteService::class)->quoteCar($customer, [
+                    'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10',
+                    'adults' => 1, 'childs' => 0, 'currency' => 'USD',
+                ])['quote_token'];
+            } else {
+                $quote = app(BookingQuoteService::class)->issue($module, 'customer-42', ['record' => $record]);
+            }
             $booking = $creator->create($module, $quote, $customer, [
                 'first_name' => 'Asha', 'last_name' => 'Mushi', 'email' => 'asha@example.test',
                 'address' => 'Arusha', 'phone_country_code' => 1, 'phone' => '700000000', 'country' => 'TZ',
