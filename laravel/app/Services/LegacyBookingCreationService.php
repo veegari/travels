@@ -155,7 +155,7 @@ class LegacyBookingCreationService
                 $nationalNumber = substr($nationalNumber, strlen($dialCode));
             }
             $nationalNumber = ltrim($nationalNumber, '0');
-            $attributes['phone'] = $dialCode;
+            $attributes['phone'] = $nationalNumber;
             $attributes['phone_e164'] = '+'.$dialCode.$nationalNumber;
         }
 
