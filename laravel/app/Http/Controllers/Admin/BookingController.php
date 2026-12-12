@@ -6,6 +6,7 @@ use App\Models\FlightBooking;
 use App\Repositories\LegacyBookingRepository;
 use App\Services\HotelSuppliers\HotelSupplierBookingService;
 use App\Services\ModuleSuppliers\ModuleSupplierBookingService;
+use App\Services\SupplierBookingReconciliationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -59,7 +60,7 @@ class BookingController extends \Illuminate\Routing\Controller
         ]);
     }
 
-    public function show(string $module, string $reference, LegacyBookingRepository $bookings): View
+    public function show(string $module, string $reference, LegacyBookingRepository $bookings, SupplierBookingReconciliationService $reconciliation): View
     {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         abort_unless(in_array($module, ['flights', 'hotels', 'tours', 'cars'], true), 404);
@@ -74,6 +75,7 @@ class BookingController extends \Illuminate\Routing\Controller
             'userData' => $this->decodeArray($booking->user_data ?? null),
             'guestData' => $this->decodeArray($booking->guest ?? null),
             'canRetry' => Gate::allows('update', $booking),
+            'canReconcile' => Gate::allows('update', $booking) && $reconciliation->canReconcile($module, $reference),
         ]);
     }
 
