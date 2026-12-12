@@ -16,7 +16,7 @@
     </section>
 
     <section class="card-panel p-2 p-lg-3">
-        <div class="table-responsive">
+        <div class="d-none d-lg-block table-responsive">
             <table class="table align-middle mb-0">
                 <thead><tr><th>Customer</th><th>Contact</th><th>Reference</th><th>Joined</th><th>Status</th><th></th></tr></thead>
                 <tbody>
@@ -34,6 +34,22 @@
                 @endforelse
                 </tbody>
             </table>
+        </div>
+        <div class="d-lg-none d-grid gap-3 p-2">
+            @forelse ($customers as $customer)
+                <article class="border rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                        <div class="fw-bold">{{ trim($customer->first_name.' '.$customer->last_name) }}</div>
+                        <span class="pill {{ (string) $customer->status === '1' ? 'pill-success' : 'pill-warning' }}">{{ (string) $customer->status === '1' ? 'Active' : 'Inactive' }}</span>
+                    </div>
+                    <div class="small">{{ $customer->email }}</div>
+                    <div class="small muted">{{ $customer->phone ?: 'No phone provided' }}</div>
+                    <div class="small muted mt-2">Customer reference: {{ $customer->user_id }}</div>
+                    <a class="btn btn-outline-dark w-100 mt-3" href="{{ route('admin.customers.show', $customer->user_id) }}">View customer account</a>
+                </article>
+            @empty
+                <p class="text-center py-4 muted mb-0">No customer accounts match these filters.</p>
+            @endforelse
         </div>
         <div class="p-3">{{ $customers->links() }}</div>
     </section>
