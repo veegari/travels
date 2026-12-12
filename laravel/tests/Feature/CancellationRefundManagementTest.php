@@ -21,6 +21,7 @@ class CancellationRefundManagementTest extends TestCase
                 $blueprint->increments('booking_id');
                 $blueprint->string('booking_ref_no')->unique();
                 $blueprint->string('user_id');
+                $blueprint->string('email')->nullable();
                 $blueprint->string('supplier')->nullable();
                 $blueprint->string('booking_status')->default('confirmed');
                 $blueprint->string('payment_status')->default('paid');
