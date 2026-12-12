@@ -1,0 +1,100 @@
+@extends('layouts.admin')
+@section('title', 'Manage '.rtrim($module, 's'))
+@section('content')
+<div class="container main">
+    <div class="mb-4"><a href="{{ route('admin.inventory.index', $module) }}" class="small fw-semibold">← Back to {{ $module }}</a><div class="eyebrow mt-3 mb-2">Inventory record #{{ $item->id }}</div><h1 class="page-title mb-1">{{ $item->name }}</h1><p class="muted mb-0">Update this legacy record in place. Its ID and existing booking references remain unchanged.</p></div>
+    <form method="POST" action="{{ route('admin.inventory.update', [$module, $item->id]) }}" class="card-panel p-3 p-lg-4">
+        @csrf @method('PUT')
+        <h2 class="h5 fw-bold mb-3">Catalogue details</h2>
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label">Name</label><input class="form-control" name="name" maxlength="250" value="{{ old('name', $item->name) }}" required></div>
+            @if($module === 'hotels')
+                <div class="col-md-4"><label class="form-label">Stars</label><select class="form-select" name="stars"><option value="">Not set</option>@for($n=1;$n<=7;$n++)<option value="{{ $n }}" @selected((string)$item->stars===(string)$n)>{{ $n }} stars</option>@endfor</select></div>
+                <div class="col-md-6"><label class="form-label">City / destination</label><input class="form-control" name="location" value="{{ old('location',$item->location) }}"></div>
+                <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ old('address',$item->address) }}"></div>
+                <div class="col-md-4"><label class="form-label">Phone</label><input class="form-control" name="hotel_phone" value="{{ old('hotel_phone',$item->hotel_phone) }}"></div>
+                <div class="col-md-4"><label class="form-label">Email</label><input class="form-control" type="email" name="hotel_email" value="{{ old('hotel_email',$item->hotel_email) }}"></div>
+                <div class="col-md-4"><label class="form-label">Website</label><input class="form-control" name="hotel_website" value="{{ old('hotel_website',$item->hotel_website) }}"></div>
+                <div class="col-md-4"><label class="form-label">Currency</label><select class="form-select" name="currency" required>@foreach($currencies as $currency)<option @selected($item->currency===$currency)>{{ $currency }}</option>@endforeach</select></div>
+                <div class="col-md-4"><label class="form-label">Check-in</label><input class="form-control" type="time" name="checkin" value="{{ $item->checkin }}"></div>
+                <div class="col-md-4"><label class="form-label">Check-out</label><input class="form-control" type="time" name="checkout" value="{{ $item->checkout }}"></div>
+            @elseif($module === 'tours')
+                <div class="col-md-6"><label class="form-label">Destination / location</label><input class="form-control" name="location" value="{{ old('location',$item->location) }}"></div>
+                <div class="col-md-6"><label class="form-label">Tour type</label><select class="form-select" name="tour_type"><option value="">Not set</option>@foreach($types as $type)<option value="{{ $type->id }}" @selected((string)$item->tour_type===(string)$type->id)>{{ $type->name }}</option>@endforeach</select></div>
+                <div class="col-md-4"><label class="form-label">Currency</label><select class="form-select" name="currency">@foreach($currencies as $currency)<option @selected($item->currency===$currency)>{{ $currency }}</option>@endforeach</select></div>
+                <div class="col-md-4"><label class="form-label">Days</label><input class="form-control" type="number" min="0" max="255" name="tour_days" value="{{ $item->tour_days }}"></div>
+                <div class="col-md-4"><label class="form-label">Nights</label><input class="form-control" type="number" min="0" max="255" name="tour_nights" value="{{ $item->tour_nights }}"></div>
+                <div class="col-md-4"><label class="form-label">Hours</label><input class="form-control" type="number" min="0" max="255" name="tour_hours" value="{{ $item->tour_hours }}"></div>
+                <div class="col-md-4"><label class="form-label">Maximum adults</label><input class="form-control" type="number" min="1" max="100" name="tour_max_adults" value="{{ $item->tour_max_adults }}" required></div>
+                <div class="col-md-4"><label class="form-label">Maximum children</label><input class="form-control" type="number" min="0" max="100" name="tour_max_child" value="{{ $item->tour_max_child }}" required></div>
+                <div class="col-md-4"><label class="form-label">Maximum infants</label><input class="form-control" type="number" min="0" max="100" name="tour_max_infant" value="{{ $item->tour_max_infant }}" required></div>
+                <div class="col-md-4"><label class="form-label">Adult price</label><input class="form-control" type="number" step="0.01" min="0" name="tour_adult_price" value="{{ $item->tour_adult_price }}" required></div>
+                <div class="col-md-4"><label class="form-label">Child price</label><input class="form-control" type="number" step="0.01" min="0" name="tour_child_price" value="{{ $item->tour_child_price }}" required></div>
+                <div class="col-md-4"><label class="form-label">Infant price</label><input class="form-control" type="number" step="0.01" min="0" name="tour_infant_price" value="{{ $item->tour_infant_price }}" required></div>
+            @else
+                <div class="col-md-4"><label class="form-label">Airport code</label><input class="form-control" name="airport_code" value="{{ $item->airport_code }}"></div>
+                <div class="col-md-4"><label class="form-label">Passengers</label><input class="form-control" type="number" min="1" max="99" name="car_passengers" value="{{ $item->car_passengers }}"></div>
+                <div class="col-md-4"><label class="form-label">Doors</label><input class="form-control" type="number" min="1" max="20" name="car_doors" value="{{ $item->car_doors }}"></div>
+                <div class="col-md-4"><label class="form-label">Transmission</label><input class="form-control" name="car_transmission" value="{{ $item->car_transmission }}"></div>
+                <div class="col-md-4"><label class="form-label">Baggage</label><input class="form-control" name="car_baggage" value="{{ $item->car_baggage }}"></div>
+                <div class="col-md-4"><label class="form-label">Catalogue price</label><input class="form-control" type="number" min="0" name="price" value="{{ $item->price }}" required><div class="form-text">Preserves the existing catalogue price basis; no per-day assumption is applied.</div></div>
+                <div class="col-md-4"><label class="form-label">Currency</label><select class="form-select" name="currency" required>@foreach($currencies as $currency)<option @selected($item->currency===$currency)>{{ $currency }}</option>@endforeach</select></div>
+                <div class="col-md-4"><label class="form-label">Address</label><input class="form-control" name="car_address" value="{{ $item->car_address }}"></div>
+                <div class="col-md-4"><label class="form-label">City</label><input class="form-control" name="car_city" value="{{ $item->car_city }}"></div>
+                <div class="col-md-4"><label class="form-label">Country</label><input class="form-control" name="car_country" value="{{ $item->car_country }}"></div>
+            @endif
+            <div class="col-md-4"><label class="form-label">Catalogue status</label><select class="form-select" name="status" required><option value="1" @selected((string)$item->status==='1')>Published</option><option value="0" @selected((string)$item->status==='0')>Hidden</option></select></div>
+            <div class="col-md-4"><label class="form-label">Featured</label><select class="form-select" name="featured" required><option value="0" @selected((string)$item->featured==='0')>No</option><option value="1" @selected((string)$item->featured==='1')>Yes</option></select></div>
+            @if($module !== 'hotels')
+                @if($module === 'tours')
+                    <div class="col-md-4"><label class="form-label">Tour availability</label><select class="form-select" name="tour_status"><option value="Yes" @selected($item->tour_status==='Yes')>Available</option><option value="No" @selected($item->tour_status==='No')>Unavailable</option></select></div>
+                @else
+                    <div class="col-md-4"><label class="form-label">Vehicle availability</label><select class="form-select" name="car_status"><option value="Yes" @selected($item->car_status==='Yes')>Available</option><option value="No" @selected($item->car_status==='No')>Unavailable</option></select></div>
+                @endif
+            @endif
+        </div>
+        <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary px-4" type="submit">Save changes</button></div>
+    </form>
+
+    @if($module === 'hotels')
+        <section class="card-panel p-3 p-lg-4 mt-4">
+            <h2 class="h5 fw-bold">Managed room inventory</h2><p class="small muted">Only room categories explicitly marked as managed inventory appear here. Existing PHPTravel room records remain untouched.</p>
+            @forelse($rooms as $room)
+                <form method="POST" action="{{ route('admin.inventory.rooms.update', [$item->id,$room->id]) }}" class="row g-2 align-items-end border-top py-3">
+                    @csrf @method('PUT')
+                    <div class="col-md-5"><label class="form-label">Room category</label><select class="form-select" name="room_type_id">@foreach($roomTypes as $type)<option value="{{ $type->id }}" @selected($room->room_type_id==$type->id)>{{ $type->name }}</option>@endforeach</select></div>
+                    <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="{{ $room->room_quantity }}"></div>
+                    <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1" @selected($room->status==='1')>Active</option><option value="0" @selected($room->status==='0')>Hidden</option></select></div>
+                    <div class="col-md-2"><button class="btn btn-outline-dark w-100">Save room</button></div>
+                </form>
+            @empty <p class="muted small mb-0">No managed room categories are set up for this property.</p> @endforelse
+            <form method="POST" action="{{ route('admin.inventory.rooms.store',$item->id) }}" class="row g-2 align-items-end border-top pt-3 mt-2">
+                @csrf
+                <div class="col-md-5"><label class="form-label">Add room category</label><select class="form-select" name="room_type_id" required><option value="">Choose category</option>@foreach($roomTypes as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></div>
+                <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="1" required></div>
+                <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1">Active</option><option value="0">Hidden</option></select></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Add room</button></div>
+            </form>
+        </section>
+        <section class="card-panel p-3 p-lg-4 mt-4">
+            <h2 class="h5 fw-bold">Rack-rate contracts</h2><p class="small muted">Add seasonal rate lines to an existing active contract. Contract dates and rate labels must cover the stay dates used by the quote engine.</p>
+            <form method="POST" action="{{ route('admin.inventory.rates.store',$item->id) }}" class="row g-3 align-items-end">
+                @csrf
+                <div class="col-md-4"><label class="form-label">Active contract</label><select class="form-select" name="contract_id" required><option value="">Select contract</option>@foreach($contracts as $contract)<option value="{{ $contract->id }}">{{ $contract->contract_name }} ({{ $contract->contract_year }})</option>@endforeach</select></div>
+                <div class="col-md-3"><label class="form-label">Season</label><input class="form-control" name="season_name" placeholder="High season" required></div>
+                <div class="col-md-3"><label class="form-label">Period label</label><input class="form-control" name="period_label" placeholder="01 Jan - 31 Dec" pattern="[0-9]{1,2} [A-Za-z]{3} - [0-9]{1,2} [A-Za-z]{3}" required></div>
+                <div class="col-md-2"><label class="form-label">Rate type</label><select class="form-select" name="rate_label"><option>Single room</option><option>Double sharing</option><option>Third person sharing</option></select></div>
+                <div class="col-md-3"><label class="form-label">Rate amount</label><input class="form-control" type="number" min="0" step="0.01" name="rate_amount" required></div>
+                <div class="col-md-3"><label class="form-label">Currency</label><select class="form-select" name="currency" required>@foreach($currencies as $currency)<option>{{ $currency }}</option>@endforeach</select></div>
+                <div class="col-md-3"><label class="form-label">Rate unit</label><input class="form-control" name="rate_unit" value="Per person per night" required></div>
+                <div class="col-md-3"><label class="form-label">Notes</label><input class="form-control" name="notes"></div>
+                <div class="col-12 text-end"><button class="btn btn-primary">Add rate line</button></div>
+            </form>
+            <div class="table-responsive mt-4"><table class="table align-middle mb-0"><thead><tr><th>Contract</th><th>Season / period</th><th>Rate type</th><th>Amount</th><th>Currency / unit</th></tr></thead><tbody>
+            @forelse($rates as $rate)<tr><td>{{ $rate->contract_name }}<div class="small muted">{{ $rate->contract_year }} · {{ $rate->contract_status }}</div></td><td>{{ $rate->season_name }}<div class="small muted">{{ $rate->period_label }}</div></td><td>{{ $rate->rate_label }}</td><td>{{ number_format((float)$rate->rate_amount,2) }}</td><td>{{ $rate->currency }} · {{ $rate->rate_unit }}</td></tr>
+            @empty<tr><td colspan="5" class="muted text-center py-3">No rack-rate lines configured.</td></tr>@endforelse
+            </tbody></table></div>
+        </section>
+    @endif
+</div>
+@endsection
