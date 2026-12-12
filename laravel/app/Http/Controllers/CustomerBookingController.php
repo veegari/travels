@@ -99,6 +99,21 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
+    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        try {
+            $cancellations->request($module, $reference, (string) Auth::user()->user_id, $validated['reason']);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['cancellation' => $exception->getMessage()]);
+        }
+
+        return back()->with('status', 'Your cancellation request has been received. It is not yet cancelled; our team will review supplier terms and eligibility.');
+    }
+
     public function quoteHotel(Request $request, HotelSupplierQuoteService $quotes): JsonResponse
     {
         Gate::authorize('viewAny', FlightBooking::class);
