@@ -77,6 +77,7 @@ class BookingController extends \Illuminate\Routing\Controller
             'userData' => $this->decodeArray($booking->user_data ?? null),
             'guestData' => $this->decodeArray($booking->guest ?? null),
             'canRetry' => Gate::allows('update', $booking),
+            'canManage' => Gate::allows('update', $booking),
             'canReconcile' => Gate::allows('update', $booking) && $reconciliation->canReconcile($module, $reference),
             'auditEvents' => Schema::hasTable('booking_audit_events')
                 ? DB::table('booking_audit_events')->where('module', $module)->where('booking_reference', $reference)->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get()
@@ -111,6 +112,49 @@ class BookingController extends \Illuminate\Routing\Controller
             'pending', 'processing' => 'Supplier booking is still awaiting confirmation. Check again later.',
             'unknown' => 'The supplier outcome is unknown. Reconcile with the supplier before attempting another submission.',
             default => 'The supplier booking remains unsuccessful. Review the supplier response before retrying.',
+        };
+
+        return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
+    }
+
+    public function resolveCancellation(string $module, string $reference, Request $request, LegacyBookingRepository $bookings, BookingCancellationService $cancellations): RedirectResponse
+    {
+        $this->authorizeStaff('viewAny', FlightBooking::class);
+        $booking = $bookings->findForAdmin($module, $reference);
+        Gate::authorize('update', $booking);
+        $validated = $request->validate([
+            'outcome' => ['required', 'in:confirmed,rejected,unknown'],
+            'supplier_reference' => ['required', 'string', 'max:120'],
+            'note' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        try {
+            $result = $cancellations->resolve($module, $reference, $validated['outcome'], $validated['supplier_reference'], $validated['note']);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['cancellation' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('admin.bookings.show', [$module, $reference])
+            ->with('status', 'Cancellation status recorded: '.$result['cancellation_status'].'.');
+    }
+
+    public function refundCancellation(string $module, string $reference, LegacyBookingRepository $bookings, StripeRefundService $refunds): RedirectResponse
+    {
+        $this->authorizeStaff('viewAny', FlightBooking::class);
+        $booking = $bookings->findForAdmin($module, $reference);
+        Gate::authorize('update', $booking);
+
+        try {
+            $result = $refunds->requestFullRefund($module, $reference);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['refund' => $exception->getMessage()]);
+        }
+
+        $message = match ($result['refund_status']) {
+            'succeeded' => 'Stripe confirmed the refund successfully.',
+            'processing' => 'The refund is processing. Payment status will change to refunded only after Stripe confirms success.',
+            'unknown' => 'The refund outcome is unknown. Reconcile it in Stripe before taking further action.',
+            default => 'Stripe did not complete the refund. Review the gateway response before further action.',
         };
 
         return redirect()->route('admin.bookings.show', [$module, $reference])->with('status', $message);
