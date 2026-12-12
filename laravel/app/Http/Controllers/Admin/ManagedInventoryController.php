@@ -111,7 +111,8 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             ],
         };
 
-        $rules['image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];\n        $validated = $request->validate($rules);
+        $rules['image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        $validated = $request->validate($rules);
         $fields = match ($module) {
             'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','desc','policy','cancellation','status','featured'],
             'tours' => ['name','location','desc','policy','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
