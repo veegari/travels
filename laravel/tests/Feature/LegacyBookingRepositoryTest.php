@@ -118,6 +118,23 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->assertFalse($policy->update($editOnly, $otherBooking));
     }
 
+    public function test_explicit_false_booking_permissions_are_not_granted(): void
+    {
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'ReadOnly',
+            'permissions' => json_encode(['bookings' => ['page_access' => false, 'edit' => false]]),
+        ]);
+        $readOnly = (new LegacyUser())->forceFill([
+            'user_type' => 'ReadOnly', 'status' => '1', 'user_id' => 'readonly-1',
+        ]);
+        $booking = (new FlightBooking())->forceFill($this->booking('FL-READONLY', 'customer-1', 'flights'));
+        $policy = new LegacyBookingPolicy();
+
+        $this->assertFalse($policy->viewAny($readOnly));
+        $this->assertFalse($policy->view($readOnly, $booking));
+        $this->assertFalse($policy->update($readOnly, $booking));
+    }
+
     private function booking(string $reference, string $userId, string $module): array
     {
         return [
