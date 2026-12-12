@@ -142,3 +142,12 @@ Recommended components:
 ## 10. Rollout constraints
 
 All implementation work remains on laravel-migration. Do not merge to master, deploy, alter production schema, run production migrations, or inspect production booking/customer rows without explicit authorization. Build and test against isolated fixtures/schema copies. Any additive migrations must be reviewed before execution.
+
+
+## 11. Verified legacy staff authorization mapping
+
+The legacy administrator login authenticates against the shared `users` table and stores the user's `user_id` and `user_type` in its backend session. Administrator page permissions are resolved by matching `users.user_type` to `users_roles.type_name`, then decoding `users_roles.permissions`. The bookings page requires `bookings.page_access`; booking edits additionally require `bookings.edit`.
+
+The Laravel migration now maps `users_roles` through `LegacyUserRole` and applies the same permission keys through `LegacyBookingPolicy`. Inactive users are denied. Customer access is separate: an active `Customer` can only see bookings whose `user_id` equals the authenticated user's legacy `user_id`. Staff permissions do not grant customer ownership, and customer identity does not grant staff privileges.
+
+This is a compatibility mapping of the checked-in role model; administrator session/login migration remains a separate implementation milestone.
