@@ -1,33 +1,35 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Bookings</title></head>
-<body>
-    <main>
-        <nav>
-            <a href="{{ route('customer.dashboard') }}">Dashboard</a>
-            <a href="{{ route('customer.profile') }}">Profile</a>
-            <a href="{{ route('customer.wallet') }}">Wallet</a>
-        </nav>
-        <h1>My Bookings</h1>
-        @if ($bookings->isEmpty())
-            <p>You do not have any bookings yet.</p>
-        @else
-            <table>
-                <thead><tr><th>Reference</th><th>Type</th><th>Date</th><th>Status</th><th>Payment</th><th>Amount</th></tr></thead>
-                <tbody>
-                    @foreach ($bookings as $booking)
-                        <tr>
-                            <td>{{ $booking->booking_ref_no ?? '—' }}</td>
-                            <td>{{ $booking->module_type ?? '—' }}</td>
-                            <td>{{ $booking->booking_date ?? '—' }}</td>
-                            <td>{{ $booking->booking_status ?? '—' }}</td>
-                            <td>{{ $booking->payment_status ?? '—' }}</td>
-                            <td>{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </main>
-</body>
-</html>
+@extends('layouts.customer')
+@section('title', 'My bookings')
+@section('content')
+<div class="container pt-main">
+    <div class="row g-4">
+        <div class="col-lg-3">@include('customer.partials.sidebar')</div>
+        <div class="col-lg-9">
+            <div class="mb-4"><div class="pt-eyebrow mb-2">Travel history</div><h1 class="pt-title mb-1">My bookings</h1><p class="pt-muted mb-0">View the status of your travel reservations.</p></div>
+            <section class="pt-card pt-content">
+                @if ($bookings->isEmpty())
+                    <div class="text-center py-5"><div class="display-5 mb-3">▤</div><h2 class="h5 fw-bold">No bookings yet</h2><p class="pt-muted mb-0">When you make a reservation, it will appear here.</p></div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Reference</th><th>Service</th><th>Date</th><th>Booking status</th><th>Payment</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                            @foreach ($bookings as $booking)
+                                <tr>
+                                    <td class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</td>
+                                    <td>{{ ucfirst($booking->module_type ?? 'Travel') }}</td>
+                                    <td class="text-nowrap">{{ $booking->booking_date ? \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</td>
+                                    <td><span class="badge-soft">{{ ucfirst($booking->booking_status ?? 'Pending') }}</span></td>
+                                    <td><span class="badge-soft">{{ ucfirst($booking->payment_status ?? 'Unknown') }}</span></td>
+                                    <td class="text-end text-nowrap fw-semibold">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+        </div>
+    </div>
+</div>
+@endsection
