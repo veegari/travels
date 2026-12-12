@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\HotelSuppliers;
+namespace App\Services\HotelSuppliers;
 
-use App\\Models\\LegacyUser;
-use App\\Services\\BookingQuoteService;
-use Carbon\\CarbonImmutable;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\LegacyUser;
+use App\Services\BookingQuoteService;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class HotelSupplierQuoteService
@@ -266,7 +266,7 @@ class HotelSupplierQuoteService
     {
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', (string) $value);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $date = null;
         }
         if (! $date || $date->toDateString() !== (string) $value || $date->isBefore(CarbonImmutable::today())) {
