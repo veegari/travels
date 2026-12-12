@@ -7,6 +7,8 @@
         <div class="col-lg-9">
             @php
                 $supplierStatus = $bookingData['supplier_booking_status'] ?? 'not_recorded';
+                $cancellationStatus = $bookingData['cancellation_status'] ?? 'not_requested';
+                $refundStatus = $bookingData['refund_status'] ?? 'not_requested';
                 $paymentStatus = strtolower((string) ($booking->payment_status ?? 'unknown'));
                 $bookingStatus = strtolower((string) ($booking->booking_status ?? 'pending'));
                 $supplierLabel = ucfirst(str_replace('_', ' ', $supplierStatus));
@@ -76,6 +78,30 @@
                     </div>
                 @elseif ($paymentStatus === 'paid' && $supplierStatus === 'failed')
                     <p class="small text-danger mt-3 mb-0">You do not need to pay again. Our team will review the supplier failure and contact you.</p>
+                @endif
+            </section>
+            <section class="pt-card pt-content mt-4">
+                <h2 class="h5 fw-bold mb-3">Cancellation and refund</h2>
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6"><div class="pt-muted small">Cancellation status</div><strong>{{ ucfirst(str_replace('_', ' ', $cancellationStatus)) }}</strong></div>
+                    <div class="col-sm-6"><div class="pt-muted small">Refund status</div><strong>{{ ucfirst(str_replace('_', ' ', $refundStatus)) }}</strong></div>
+                </div>
+                @if ($cancellationStatus === 'requested' || $cancellationStatus === 'pending_supplier' || $cancellationStatus === 'unknown')
+                    <div class="alert alert-info mb-0">Your cancellation request is under review. The booking is not cancelled yet. Any refund depends on the supplier's cancellation terms and gateway confirmation.</div>
+                @elseif ($cancellationStatus === 'confirmed')
+                    <div class="alert alert-success mb-0">Cancellation has been confirmed. Refund status: {{ ucfirst(str_replace('_', ' ', $refundStatus)) }}.</div>
+                @elseif ($cancellationStatus === 'rejected')
+                    <div class="alert alert-warning mb-0">The cancellation request was not approved. Contact our support team if you need clarification.</div>
+                @elseif (!$managedHotelPayment && !in_array($bookingStatus, ['cancelled', 'failed'], true))
+                    <form method="POST" action="{{ route('customer.bookings.request-cancellation', [$module, $booking->booking_ref_no]) }}">
+                        @csrf
+                        <label class="form-label" for="cancellation-reason">Why would you like to cancel?</label>
+                        <textarea class="form-control mb-3" id="cancellation-reason" name="reason" rows="3" minlength="5" maxlength="1000" required></textarea>
+                        <button type="submit" class="btn btn-outline-danger">Request cancellation</button>
+                        <p class="small pt-muted mt-2 mb-0">Submitting a request does not cancel the reservation or guarantee a refund. Supplier rules will be checked first.</p>
+                    </form>
+                @else
+                    <p class="small pt-muted mb-0">Cancellation for this reservation is handled through its existing managed-inventory process or the booking is already closed.</p>
                 @endif
             </section>
             <a class="btn btn-link px-0 mt-3" href="{{ route('customer.bookings') }}">← Back to my bookings</a>
