@@ -58,6 +58,7 @@ class LegacyBookingCreationService
     public function __construct(
         private readonly BookingQuoteService $quotes,
         private readonly LegacyManualQuoteService $manualQuotes,
+        private readonly HotelSupplierQuoteService $hotelSupplierQuotes,
     )
     {
     }
@@ -91,6 +92,15 @@ class LegacyBookingCreationService
         // Never let the generic supplier-quote path bypass that inventory transaction.
         if ($module === 'hotels' && ! empty($quote['managed_inventory'])) {
             throw new LogicException('Managed hotel inventory must use its dedicated atomic reservation workflow.');
+        }
+
+        if ($module === 'hotels' && ($record['supplier'] ?? 'hotels') !== 'hotels') {
+            if (empty($quote['external_hotel_supplier'])) {
+                throw new InvalidArgumentException('External hotel bookings require a verified supplier quote. Please request a fresh quote.');
+            }
+
+            $quote = $this->hotelSupplierQuotes->revalidate($quote);
+            $record = $quote['record'];
         }
 
         $attributes = array_intersect_key($record, array_flip(self::COLUMNS[$module]));
