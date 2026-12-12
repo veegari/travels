@@ -41,6 +41,11 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             ->first();
 
         if (! $hotel) return null;
+        $hotel->amenity_names = DB::table('hotels_amenties_fk')
+            ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_amenties_fk.amenity_id')
+            ->where('hotels_amenties_fk.hotel_id', $id)
+            ->where('hotels_settings.setting_type', 'hotel_amenities')
+            ->orderBy('hotels_settings.name')->pluck('hotels_settings.name');
 
         $marker = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
         $hotel->managed_rooms = DB::table('hotels_rooms')
