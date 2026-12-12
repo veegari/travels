@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
@@ -76,6 +78,9 @@ class BookingController extends \Illuminate\Routing\Controller
             'guestData' => $this->decodeArray($booking->guest ?? null),
             'canRetry' => Gate::allows('update', $booking),
             'canReconcile' => Gate::allows('update', $booking) && $reconciliation->canReconcile($module, $reference),
+            'auditEvents' => Schema::hasTable('booking_audit_events')
+                ? DB::table('booking_audit_events')->where('module', $module)->where('booking_reference', $reference)->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get()
+                : collect(),
         ]);
     }
 
