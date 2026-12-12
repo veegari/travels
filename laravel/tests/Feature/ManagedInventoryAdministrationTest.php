@@ -98,11 +98,31 @@ class ManagedInventoryAdministrationTest extends TestCase
         Schema::create('hotel_rate_contracts', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('contract_name');
+            $table->string('supplier_name');
             $table->integer('contract_year');
+            $table->string('currency');
+            $table->string('meal_plan')->nullable();
+            $table->string('taxes_included');
             $table->string('status');
+            $table->text('availability_terms')->nullable();
+            $table->text('excluded_fees')->nullable();
+            $table->text('child_policy')->nullable();
+            $table->text('payment_terms')->nullable();
+            $table->text('room_allocation_terms')->nullable();
+            $table->text('cancellation_policy')->nullable();
+            $table->text('other_terms')->nullable();
+            $table->string('supplier_email')->nullable();
+            $table->string('supplier_phone')->nullable();
+            $table->string('supplier_website')->nullable();
+            $table->string('checkin_time')->nullable();
+            $table->string('checkout_time')->nullable();
+            $table->string('source_document')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->timestamp('updated_at')->nullable();
         });
         DB::table('hotel_rate_contracts')->insert([
-            'id' => 8, 'contract_name' => '2027 Managed Rack Rates', 'contract_year' => 2027, 'status' => 'active',
+            'id' => 8, 'contract_name' => '2027 Managed Rack Rates', 'supplier_name' => 'Test Supplier',
+            'contract_year' => 2027, 'currency' => 'USD', 'taxes_included' => '0', 'status' => 'active',
         ]);
         Schema::create('hotel_contract_rates', function (Blueprint $table): void {
             $table->increments('id');
@@ -217,6 +237,24 @@ class ManagedInventoryAdministrationTest extends TestCase
         $this->assertDatabaseHas('hotel_contract_rates', [
             'contract_id' => 8, 'hotel_id' => 5, 'rate_label' => 'Double sharing', 'rate_amount' => '95.00',
         ]);
+    }
+
+    public function test_hotel_rate_contract_can_be_created_without_touching_existing_contracts(): void
+    {
+        $this->grant('hotels.page_access', 'hotels.add');
+        $this->actingAs($this->staff());
+
+        $this->post('/admin/inventory/hotel-contracts', [
+            'contract_name' => '2028 New Supplier Rates', 'supplier_name' => 'New Supplier',
+            'contract_year' => 2028, 'currency' => 'USD', 'meal_plan' => 'Bed and breakfast',
+            'taxes_included' => '0', 'status' => 'draft',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('hotel_rate_contracts', [
+            'contract_name' => '2028 New Supplier Rates', 'supplier_name' => 'New Supplier',
+            'contract_year' => 2028, 'status' => 'draft',
+        ]);
+        $this->assertDatabaseHas('hotel_rate_contracts', ['id' => 8, 'contract_name' => '2027 Managed Rack Rates']);
     }
 
     public function test_tour_and_car_catalogue_fields_are_updated_in_place(): void
