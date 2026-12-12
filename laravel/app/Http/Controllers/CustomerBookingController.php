@@ -100,7 +100,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
-    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations): RedirectResponse
+    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, \\App\\Services\\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
@@ -108,6 +108,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
         try {
             $cancellations->request($module, $reference, (string) Auth::user()->user_id, $validated['reason']);
+            $notifier->send($module, $reference, 'Cancellation request received', 'We have received your cancellation request. Your booking remains active until the cancellation is reviewed and confirmed.');
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(['cancellation' => $exception->getMessage()]);
         }
