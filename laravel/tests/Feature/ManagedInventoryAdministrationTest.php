@@ -49,6 +49,7 @@ class ManagedInventoryAdministrationTest extends TestCase
             $table->string('checkin')->nullable();
             $table->string('checkout')->nullable();
             $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
             $table->string('img')->nullable();
             $table->text('cancellation')->nullable();
             $table->integer('booking_age_requirement')->default(18);
@@ -146,6 +147,8 @@ class ManagedInventoryAdministrationTest extends TestCase
         Schema::create('tours', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name');
+            $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
             $table->text('location')->nullable();
             $table->integer('tour_type')->nullable();
             $table->string('currency')->nullable();
@@ -170,9 +173,18 @@ class ManagedInventoryAdministrationTest extends TestCase
             'status' => '1', 'tour_status' => 'Yes', 'featured' => '0',
         ]);
 
+        Schema::create('tours_itinerary', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->integer('tour_id');
+            $table->text('itinerary');
+        });
+        DB::table('tours_itinerary')->insert(['id' => 1, 'tour_id' => 11, 'itinerary' => 'Day one']);
+        
         Schema::create('cars', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name');
+            $table->text('desc')->nullable();
+            $table->text('policy')->nullable();
             $table->string('airport_code')->nullable();
             $table->integer('car_passengers')->nullable();
             $table->integer('car_doors')->nullable();
@@ -279,6 +291,18 @@ class ManagedInventoryAdministrationTest extends TestCase
 
         $this->assertDatabaseHas('tours', ['id' => 11, 'name' => 'Serengeti Safari Extended', 'tour_adult_price' => 550]);
         $this->assertDatabaseHas('cars', ['id' => 6, 'name' => 'Toyota RAV4 4WD', 'price' => 85]);
+    }
+
+    public function test_tour_itinerary_entries_can_be_appended_without_replacing_existing_entries(): void
+    {
+        $this->grant('tours.edit');
+        $this->actingAs($this->staff());
+
+        $this->post('/admin/inventory/tours/11/itinerary', ['itinerary' => 'Day two: visit the crater'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tours_itinerary', ['id' => 1, 'tour_id' => 11, 'itinerary' => 'Day one']);
+        $this->assertDatabaseHas('tours_itinerary', ['tour_id' => 11, 'itinerary' => 'Day two: visit the crater']);
     }
 
     public function test_customer_and_staff_without_module_permission_are_denied(): void
