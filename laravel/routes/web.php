@@ -27,6 +27,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
     Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
     Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+    Route::post('/quotes/flights', [CustomerBookingController::class, 'quoteFlight'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.flights');
     Route::post('/quotes/tours', [CustomerBookingController::class, 'quoteTour'])
         ->middleware('throttle:10,1')
         ->name('customer.quotes.tours');
