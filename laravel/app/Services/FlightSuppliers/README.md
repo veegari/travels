@@ -15,3 +15,9 @@ The adapter receives provider criteria/payloads and returns arrays. Preserve pro
 The registry is `App\Services\FlightSuppliers\FlightSupplierRegistry`.
 
 No supplier is enabled by default. Manual flights continue to use the existing legacy inventory and quote path. External suppliers must not be routed through manual inventory revalidation.
+
+## Payment and booking confirmation
+
+After a verified Stripe Checkout payment, `ModuleSupplierBookingService` submits external flight bookings using the saved `supplier_booking_data` and stable platform booking reference. Supplier adapters return a normalized `confirmed`, `pending` or `failed` result, plus optional `pnr`, `raw_response` and `error`.
+
+Manual inventory created by the Laravel quote flow (source `legacy_manual_flights`) is confirmed locally after payment and is never sent to an external flight API. External supplier adapters must not be enabled until the provider's quote/search and booking payload contract has been tested. The booking reference is a provider idempotency key only if that provider explicitly guarantees deduplication; otherwise it is a correlation reference. Unknown outcomes are not automatically retried.
