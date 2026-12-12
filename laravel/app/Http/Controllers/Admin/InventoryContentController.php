@@ -135,7 +135,10 @@ class InventoryContentController extends \Illuminate\Routing\Controller
             $rows[] = ['hotel_id' => $hotelId, 'room_id' => $roomId, 'blocked_date' => $date->toDateString(),
                 'reason' => $data['reason'] ?? null, 'created_by' => Auth::id(), 'created_at' => now()];
         }
-        DB::table('hotel_room_blocked_dates')->insertOrIgnore($rows);
+        DB::transaction(function () use ($hotelId, $roomId, $rows): void {
+            DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)->lockForUpdate()->first();
+            DB::table('hotel_room_blocked_dates')->insertOrIgnore($rows);
+        });
         return back()->with('status', 'Room blocked dates saved.');
     }
 
