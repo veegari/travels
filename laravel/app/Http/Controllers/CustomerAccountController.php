@@ -300,18 +300,12 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         return back()->with('status', 'Your profile has been updated.');
     }
 
-    public function bookings(): View
+    public function bookings(LegacyBookingRepository $bookingsRepository): View
     {
-        $userId = Auth::user()->user_id;
-        $bookings = collect();
+        $this->authorize('viewAny', \\App\\Models\\FlightBooking::class);
 
-        foreach (['flights_bookings', 'hotels_bookings', 'tours_bookings', 'cars_bookings'] as $table) {
-            $bookings = $bookings->merge(
-                DB::table($table)->where('user_id', $userId)->get()
-            );
-        }
-
-        $bookings = $bookings->sortByDesc('booking_date')->values();
+        $bookings = $bookingsRepository
+            ->forCustomer((string) Auth::user()->user_id);
 
         return view('customer.bookings', compact('bookings'));
     }
