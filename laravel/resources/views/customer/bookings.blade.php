@@ -16,7 +16,7 @@
                             @php($module = $booking->getTable() === 'flights_bookings' ? 'flights' : ($booking->getTable() === 'hotels_bookings' ? 'hotels' : ($booking->getTable() === 'tours_bookings' ? 'tours' : 'cars')))
                             <tr>
                                 <td class="fw-bold">{{ $booking->booking_ref_no ?? '—' }}</td><td>{{ ucfirst($module) }}</td>
-                                <td class="text-nowrap">{{ $booking->booking_date ? \\Illuminate\\Support\\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</td>
+                                <td class="text-nowrap">{{ $booking->booking_date ? \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</td>
                                 <td><span class="badge-soft">{{ ucfirst($booking->booking_status ?? 'Pending') }}</span></td>
                                 <td><span class="badge-soft">{{ ucfirst($booking->payment_status ?? 'Unknown') }}</span></td>
                                 <td class="text-end text-nowrap fw-semibold">{{ $booking->currency_markup ?? '' }} {{ $booking->price_markup ?? '—' }}</td>
