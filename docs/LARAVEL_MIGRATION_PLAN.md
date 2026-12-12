@@ -140,7 +140,8 @@ The next audit pass must establish:
 - [x] Add a read-only Artisan schema audit command to compare the actual MySQL schema with the historical install schema without reading or changing application records.
 - [x] Move legacy OAuth/GeoIP and supplier fallback credentials out of tracked PHP source into environment-variable references; rotate exposed values separately.
 - [ ] Verify current CI after the latest config hardening changes, including lint of the touched legacy config files.
-- [x] Begin customer account migration: registration, email activation, login/logout, customer dashboard, profile updates, booking list, wallet balance view, and secure password reset routes.
+- [x] Build the customer-facing account screens using a shared responsive PHPTravel/Umepata-style layout for sign-in, signup, activation, password recovery, dashboard, profile, bookings, and wallet.
+- [x] Complete customer account flows: registration, activation, resend activation, login/logout, password reset, profile updates, dashboard totals, customer-scoped booking list, and wallet balance view.
 - [x] Add feature tests for customer registration, activation, legacy MD5 login upgrade, inactive-account rejection, password reset, profile update, and protected dashboard.
 - [ ] Verify customer account flows against a staging database copy and confirm the live users/countries/booking table schemas before deployment.
 - [ ] Configure and verify production mail and optional reCAPTCHA credentials; the migration branch contains no production secrets.
