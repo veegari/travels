@@ -79,8 +79,8 @@ The web process must have write access to `storage/app/public`. Uploaded files a
 
 ## Managed inventory content
 
-The admin inventory manager now supports hotel amenities, tour inclusions/exclusions, hotel/tour/car galleries, per-language hotel/tour/car name-description-policy translations, and managed hotel room blocked dates. Hotel and tour galleries/translations use the legacy PHPTravel tables. Car gallery and translation storage and the hotel room calendar use additive tables created by `2026_12_12_000004_create_inventory_content_tables`.
+The admin inventory manager now supports hotel and room amenities, tour inclusions/exclusions, hotel/tour/car galleries, per-language hotel/tour/car name-description-policy translations, and managed hotel room blocked dates. Hotel and tour galleries/translations use the legacy PHPTravel tables. Car gallery and translation storage and the hotel room calendar use additive tables created by `2026_12_12_000004_create_inventory_content_tables`.
 
-The blocked-date calendar is enforced by the managed hotel quote and reservation service. A blocked night makes the selected room unavailable for the stay; checkout dates are exclusive, matching the booking date-range convention. Admin date ranges are inclusive at both ends.
+The blocked-date calendar is enforced by the managed hotel quote and reservation service. A blocked night makes the entire selected room category unavailable for the stay; checkout dates are exclusive, matching the booking date-range convention. Admin date ranges are inclusive at both ends.
 
 Apply additive migrations only to a reviewed staging database first, after a backup and a schema comparison. Do not run migrations against production until the deployment and rollback plan is approved.
