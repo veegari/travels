@@ -24,9 +24,17 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         $booking = $bookings->findForCustomer($module, $reference, (string) Auth::user()->user_id);
         Gate::authorize('view', $booking);
 
+        $bookingData = $booking->booking_data ?? [];
+        if (is_string($bookingData)) {
+            $bookingData = json_decode($bookingData, true) ?: [];
+        }
+
         return view('customer.bookings.show', [
             'booking' => $booking,
             'module' => $module,
+            'bookingData' => is_array($bookingData) ? $bookingData : [],
+            'canPay' => (string) $booking->payment_status !== 'paid'
+                && (string) $booking->booking_status === 'pending',
         ]);
     }
 
