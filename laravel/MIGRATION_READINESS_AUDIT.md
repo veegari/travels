@@ -2,88 +2,113 @@
 
 **Audit branch:** `laravel-migration`  
 **Audit date:** 12 December 2026  
-**Scope:** legacy schema compatibility, booking creation and pricing, payment lifecycle, supplier fulfilment, cancellation/refunds, access control, CI and migration readiness.
+**Scope:** legacy schema compatibility, booking creation and pricing, payment lifecycle, supplier fulfilment, cancellation/refunds, access control, frontend foundation and CI.
 
 ## Executive summary
 
-The migration has a useful working foundation and its automated SQLite feature suite is green, but it is **not ready for production cutover**. External supplier credentials and gateway configuration are absent, the frontend stack has not been installed, the configured Laravel major version differs from the previously selected target, and no live MySQL schema comparison has been performed.
+The migration has a substantial backend foundation and the current Laravel 12 + Livewire 4 + Tailwind CSS 4 + Flux UI Free dependency and asset foundation is now in place. The latest GitHub Actions run completed successfully, including Composer validation/install, the Vite production build, 97 tests with 393 assertions, and PHP lint checks.
 
-This audit compared the Laravel models/services with the repository's `install/database.sql` legacy schema dump. That dump is dated August 2024; it is not proof that the current production database has identical columns or enum definitions. The production schema must be inspected read-only before any migration is approved.
+The branch is **not ready for production cutover**. There is no Laravel-specific Composer lockfile or npm lockfile, the full application screens have not yet been migrated to Livewire/Flux, no MySQL migration run has been completed against a production-equivalent database, supplier and payment credentials are not configured, and live end-to-end booking certification remains outstanding.
 
-## Corrections made during this audit
+The user confirmed that `install/database.sql` and the current Laravel Cloud database schema are identical. The SQL dump is therefore the agreed schema baseline for this migration. No production database was changed or migrated.
 
-### Critical schema and payment corrections
+## Current implementation status
 
-1. **Legacy booking status enums:** all four legacy booking tables use `pending`, `confirmed`, and `cancelled` for `booking_status`. Supplier rejection is now recorded in `booking_data.supplier_booking_status=failed`, while the legacy booking column remains `pending`. Admin filters now use values supported by the legacy enums.
-2. **Legacy contact and hotel field widths:** the old schema has narrow `phone`, `email`, `address`, `country`, `hotel_id`, `hotel_phone`, `hotel_email`, `hotel_website`, `hotel_name`, and `room_data` columns. The existing additive booking-fields migration was expanded to widen these fields and retain the full international number in `phone_e164`. Booking creation now stores the national number in `phone`.
-3. **Stripe refund integrity:** a refund webhook now has to match the booking's PaymentIntent, full expected amount, currency and known refund ID before it can mark the booking refunded. Partial or mismatched refund events are rejected.
-4. **Stripe currency minor units:** refund conversion now follows the checkout currency treatment for special currencies including ISK and UGX.
-5. **PaymentIntent integrity:** a paid Checkout Session without a real Stripe PaymentIntent is rejected rather than storing a Checkout Session ID as the payment transaction ID.
-6. **Missing Stripe credentials:** refund requests now fail before changing the booking's refund state if Stripe is not configured.
-7. **Quote replay protection:** quote claims now use a database table with a unique token hash rather than the default local file cache. This is safe across multiple application instances once the new migration is applied.
-8. **Cancellation request idempotency:** unresolved cancellation requests cannot be silently overwritten by a repeat customer request.
-9. **CI environment warnings:** CI now creates a local `.env` from the example before tests. This removes PHPUnit warnings caused by the missing file; it does not add production credentials.
+### Framework and frontend foundation
 
-## Current automated verification
+- Laravel Framework target: `^12.0`; PHP: `^8.2`; Tinker: `^2.10`; PHPUnit: `^11.5`.
+- Added `livewire/livewire ^4.0` and `livewire/flux ^2.0` (Flux UI Free).
+- Added Vite configuration and Tailwind CSS 4 with the official Vite plugin.
+- Added CSS and JavaScript entry points and wired Vite, Livewire and Flux directives into the customer and admin layouts.
+- Tailwind Preflight is intentionally omitted initially so it does not globally reset the existing Bootstrap-based PHPTravel screens during the gradual UI migration.
+- Existing Blade screens still use their current Bootstrap styling; full screen-by-screen conversion to Livewire and Flux remains future work.
+- Node 22 build is part of CI and the latest Vite production build passed.
 
-The Laravel migration workflow runs Composer validation, installs dependencies, executes PHPUnit feature tests and lints selected PHP files. It uses SQLite in-memory for the test suite.
+### Dependencies and reproducibility
 
-A green SQLite suite does **not** prove MySQL enum, column-width, collation, locking, index, or migration behavior. The latest run at audit time passed 97 tests and 393 assertions; a fresh run is required after the migration correction.
+- `laravel/composer.lock` is absent. CI currently resolves the latest compatible Composer graph during install rather than using pinned versions.
+- `laravel/package-lock.json` is absent. CI currently runs `npm install`; it does not yet use a committed npm lockfile.
+- The repository-root `composer.lock` belongs to the legacy root project and is not a lockfile for the Laravel application under `laravel/`.
+- A lockfile must be generated using Composer/npm in a dependency-capable runtime and committed before deployment reproducibility can be certified. Do not fabricate lockfile contents.
+
+### Database baseline and migrations
+
+- The user confirmed the SQL dump and current Laravel Cloud database schema are identical; use `install/database.sql` as the baseline.
+- Additive migrations currently cover password reset tokens, E.164 phone fields/contact widths, booking audit events and one-time booking quote claims.
+- The contact-width migration preserves `cars_bookings.address` as `TEXT`; hotels and tours address fields are widened separately.
+- The three booking-related schema migrations have not been run against Laravel Cloud or production.
+- Current feature tests use SQLite in memory. MySQL-specific enum, column type, collation, index and locking behavior still needs a MySQL CI job based on the confirmed schema dump.
+
+## Booking, payment and supplier safeguards already implemented
+
+- Server-side quote generation and revalidation for flights, hotels, tours and cars; customer-supplied prices are not trusted.
+- Database-backed single-use quote claims protect against replay across application instances.
+- Booking creation preserves legacy booking records and uses the existing legacy schema.
+- Payment verification precedes supplier submission. Stripe webhook signatures, PaymentIntent identity, amount and currency are checked.
+- Supplier adapters are separated by module. Definitive supplier failures may be retried; unknown outcomes require reconciliation and are not automatically resubmitted.
+- Customer and administrator booking views expose payment/supplier states without exposing raw provider errors to customers.
+- Booking lifecycle audit events use an allowlist and avoid storing card data, credentials or full guest/provider payloads.
+- Customer cancellation requests, admin resolution and Stripe refund handling are implemented with separate cancellation/refund states and amount/currency/reference checks.
+- Legacy booking enum values remain `pending`, `confirmed`, and `cancelled`; supplier failures are stored in supplier-specific booking data rather than writing unsupported enum values.
 
 ## Outstanding production blockers
 
 ### P0 — Resolve before cutover
 
-- **Live MySQL schema verification is outstanding.** Compare the current production schema with the legacy dump and every new migration. The three new schema migrations in this branch have not been run against Laravel Cloud or production.
-- **Framework target mismatch.** `composer.json` currently requires Laravel `^13.17` and PHP `^8.4`. The previously selected UI target was Laravel 12, Livewire 4, Tailwind CSS 4 and Flux UI Free. This needs an explicit version decision before frontend dependencies are installed; this audit did not silently downgrade the framework.
-- **Supplier fulfilment is not live.** Hotelbeds is disabled and its credentials/certificates are absent. Flights, tours and cars have adapter extension points, not live provider integrations. No real supplier booking or cancellation has been certified.
-- **Payment configuration is incomplete.** Stripe is the only newly wired gateway path. The legacy application contains additional payment methods; their migration and reconciliation are not complete. Stripe credentials and webhook configuration are also not supplied.
-- **No production-like end-to-end test has been run.** The current complete booking flow tests use fake supplier adapters and fake Stripe responses.
+1. **MySQL migration certification:** add CI that imports the confirmed legacy schema dump into a MySQL service, runs the Laravel migrations, and exercises critical persistence paths. No production migration has been run.
+2. **Dependency lockfiles:** generate and commit `laravel/composer.lock` and `laravel/package-lock.json`, then switch CI/deployment to locked installs.
+3. **Live supplier integrations:** Hotelbeds remains disabled pending credentials/certificates. Flight, tour and car adapters are extension points until provider selection, credentials and live test bookings are completed.
+4. **Payment gateway parity:** Stripe is the newly wired gateway path; the legacy application has additional payment methods whose migration/reconciliation is incomplete. Do not assume Stripe is the only production gateway.
+5. **End-to-end certification:** current payment and supplier lifecycle tests use fake Stripe responses and fake supplier adapters. No live payment or supplier booking has been certified.
 
 ### P1 — Resolve before launch
 
-- **Legacy gateway parity:** map each enabled legacy gateway and its payment/refund behavior. Do not assume Stripe is the production gateway.
-- **Supplier cancellation and refund policy:** cancellations are manually verified by staff; there is no live provider cancellation API yet. Full refunds are Stripe-only. Partial refunds and non-Stripe refunds are not implemented.
-- **Admin booking pagination:** the repository currently loads matching bookings from all four legacy tables into a collection and paginates in PHP. Replace with database-level pagination/filtering before substantial booking volume.
-- **Migration rollback review:** rollback of widened hotel/tour contact fields can truncate newly saved values. Do not run rollback blindly. The migration was also corrected during this audit to preserve the legacy `cars_bookings.address` `TEXT` type in both directions; converting it to `VARCHAR(500)` or rolling it back to `VARCHAR(250)` could have truncated existing or newly saved addresses.
-- **Schema-based integration tests:** add a MySQL/MariaDB CI job using a sanitized schema fixture derived from the actual live database, then run migrations and critical booking/payment flows against it.
-- **Dependency reproducibility:** `laravel/composer.lock` is still absent. The Laravel 12 dependency change passes CI, but Composer explicitly reports that it is resolving latest compatible dependencies rather than installing a pinned graph. Generate and commit `composer.lock`, then use locked installs for CI and deployment.
+- Complete the customer and administrator screen migration from Bootstrap Blade to Livewire 4 and Flux UI Free, preserving legacy workflows and access checks.
+- Implement provider-specific cancellation APIs only after supplier terms and credentials are confirmed. Full refunds are Stripe-only; partial and non-Stripe refunds are not implemented.
+- Replace administrator booking collection loading and in-memory pagination with database-side pagination/filtering before substantial booking volume.
+- Add MySQL/MariaDB integration coverage for enums, migration rollback, indexes, transactions and locking.
+- Review rollback safety: narrowing widened fields may truncate data saved after migration. Do not run rollback blindly.
+- Confirm staging deployment configuration and secrets without committing credentials.
 
-### P2 — Follow-up work
+### P2 — Follow-up
 
-- Configure email delivery and move lifecycle notifications to a queued, observable delivery path. Email configuration was intentionally deferred.
-- Add static analysis and consistent formatting checks (PHPStan/Pint or agreed equivalents).
-- Add frontend build checks once the agreed Livewire/Tailwind/Flux stack is installed.
-- Review the Git branch relationship before merging: `laravel-migration` is ahead of `master` and also missing two master-only commits. No merge was performed during this audit.
-- The latest verified run before the migration-width correction passed 97 tests and 393 assertions without PHPUnit warnings. GitHub Actions still reports a Node.js `punycode` deprecation from the runner/toolchain; it is separate from the PHP test suite.
+- Configure email delivery and queued lifecycle notifications. Email setup was explicitly deferred.
+- Add static analysis and formatting checks (PHPStan/Pint or agreed equivalents).
+- Add browser-level tests for customer booking, payment return, cancellation and admin workflows.
+- Complete operational dashboards and supplier reconciliation support for each enabled provider.
+
+## Branch relationship
+
+- `laravel-migration` is currently **482 commits ahead and 2 commits behind** `master`.
+- The two master-only commits add and then remove the same test file; their net file change is empty. No cherry-pick is needed for those two commits based on the reviewed diffs.
+- No branch merge was performed.
+
+## Latest CI verification
+
+Latest workflow run: [Laravel migration checks](https://github.com/veegari/travels/actions/runs/48984941317)
+
+- Composer validation: passed.
+- Composer dependency installation including Livewire and Flux: passed.
+- npm dependency installation: passed.
+- Vite/Tailwind production asset build: passed.
+- PHPUnit: 97 tests, 393 assertions passed.
+- PHP lint checks: passed.
+
+Earlier commits in the same sequence produced expected test failures because the layouts began referencing the Vite manifest before the CI build step was added. The final workflow now builds assets before running the feature suite. The latest run is green.
 
 ## Operational safeguards
 
 - No production deployment was performed.
-- No production database was read or changed during this audit.
-- The new schema migrations are committed but have **not** been run against Laravel Cloud or production.
+- No production database was changed or migrated.
 - Supplier credentials, client certificates and payment secrets were not added to the repository.
-- Do not enable Hotelbeds or other supplier adapters until credentials, API environment, provider terms, test bookings and reconciliation procedures are verified.
+- Do not enable Hotelbeds or other supplier adapters until credentials, provider environment, test bookings and reconciliation procedures are verified.
+- Email setup remains deferred.
 
 ## Recommended next sequence
 
-1. Confirm Laravel 12 versus Laravel 13 before frontend implementation.
-2. Obtain a read-only schema snapshot of the current Laravel Cloud database and compare it with these model/migration assumptions.
-3. Add MySQL/MariaDB CI coverage and migration tests.
+1. Generate and commit Composer and npm lockfiles from a dependency-capable runtime.
+2. Add MySQL CI using the confirmed legacy SQL schema, then validate all additive migrations and key booking/payment operations.
+3. Continue migrating the customer account, booking and administrator screens to Livewire 4 and Flux UI Free in small tested milestones.
 4. Complete gateway parity and supplier provider selection/credentials.
-5. Replace in-memory admin pagination and finish observability/reconciliation.
-6. Only then plan a controlled staging deployment and production cutover.
-
-
-## Audit follow-up correction
-
-The legacy SQL dump confirms that `cars_bookings.address` is a `TEXT` column, whereas the hotels and tours booking tables use `VARCHAR(250)`. The contact-width migration now widens only the hotel and tour address fields and preserves `TEXT` for cars. Its rollback restores each table's original address and email widths instead of applying the hotel/tour widths to cars. This avoids an accidental narrowing of the cars address column.
-
-The current migration branch is **476 commits ahead and 2 commits behind** `master` (diverged). The two master-only commits have not been merged or cherry-picked; review their file-level changes before integrating branches.
-
-The agreed application stack still needs to be reconciled: the project discussion selected Laravel 12 with Livewire 4, Tailwind CSS 4 and Flux UI Free, while this branch's Composer manifest requires Laravel 13.17 and PHP 8.4. The branch currently has no `composer.lock` or `package.json`; do not treat dependency resolution or the frontend stack as release-ready.
-
-
-## Laravel 12 alignment follow-up
-
-The Composer manifest now targets PHP `^8.2`, Laravel Framework `^12.0`, Tinker `^2.10`, and PHPUnit `^11.5`. GitHub Actions completed successfully after this change: 97 tests and 393 assertions passed. CI still reports the missing-lockfile notice and Node.js toolchain deprecation warnings. The lockfile and frontend stack are not yet complete.
+5. Finish database-side admin pagination, operational reconciliation and staging certification.
+6. Plan a controlled production cutover only after the above checks are green.
