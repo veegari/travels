@@ -104,6 +104,34 @@ class StripeHotelPaymentWebhookTest extends TestCase
             ->assertJsonPath('booking.supplier_booking_status', 'confirmed');
     }
 
+    public function test_paid_checkout_without_payment_intent_is_rejected(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test_secret']);
+        $service = Mockery::mock(HotelSupplierBookingService::class);
+        $service->shouldNotReceive('confirmPayment');
+        $this->app->instance(HotelSupplierBookingService::class, $service);
+
+        $body = json_encode([
+            'type' => 'checkout.session.completed',
+            'data' => ['object' => [
+                'object' => 'checkout.session',
+                'mode' => 'payment',
+                'id' => 'cs_no_intent',
+                'client_reference_id' => 'BOOKING-NO-PI',
+                'payment_status' => 'paid',
+                'amount_total' => 19800,
+                'currency' => 'eur',
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_test_secret');
+
+        $this->call('POST', '/api/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $body)->assertUnprocessable();
+    }
+
     public function test_invalid_signature_never_calls_booking_service(): void
     {
         config(['services.stripe.webhook_secret' => 'whsec_test_secret']);
