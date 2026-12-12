@@ -34,6 +34,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
         ->name('bookings.retry-supplier');
+    Route::post('/bookings/{module}/{reference}/reconcile-supplier', SupplierReconciliationController::class)
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.reconcile-supplier');
 });
 
 Route::middleware('auth')->group(function (): void {
