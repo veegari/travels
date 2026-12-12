@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\LegacyUser;
-use App\\Models\\LegacyUserRole;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
-use Tests\\TestCase;
+use App\Models\LegacyUser;
+use App\Models\LegacyUserRole;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 class ManagedInventoryAdministrationTest extends TestCase
 {
@@ -172,7 +172,7 @@ class ManagedInventoryAdministrationTest extends TestCase
 
     public function test_hotel_edit_preserves_legacy_fields_and_only_manages_marked_room_inventory(): void
     {
-        $this->grant('hotels', 'page_access', 'edit', 'add');
+        $this->grant('hotels.page_access', 'hotels.edit', 'hotels.add');
         $this->actingAs($this->staff());
 
         $this->get('/admin/inventory/hotels/5')->assertOk()->assertSee('Managed room inventory');
@@ -200,7 +200,7 @@ class ManagedInventoryAdministrationTest extends TestCase
 
     public function test_hotel_rack_rate_lines_can_only_be_added_to_active_contracts(): void
     {
-        $this->grant('hotels', 'page_access', 'add');
+        $this->grant('hotels.page_access', 'hotels.add');
         $this->actingAs($this->staff());
 
         $this->post('/admin/inventory/hotels/5/rates', [
@@ -216,7 +216,7 @@ class ManagedInventoryAdministrationTest extends TestCase
 
     public function test_tour_and_car_catalogue_fields_are_updated_in_place(): void
     {
-        $this->grant('tours', 'page_access', 'edit', 'cars', 'page_access', 'edit');
+        $this->grant('tours.page_access', 'tours.edit', 'cars.page_access', 'cars.edit');
         $this->actingAs($this->staff());
 
         $this->put('/admin/inventory/tours/11', [
@@ -247,11 +247,12 @@ class ManagedInventoryAdministrationTest extends TestCase
         $this->get('/admin/inventory/hotels')->assertForbidden();
     }
 
-    private function grant(string ...$pairs): void
+    private function grant(string ...$keys): void
     {
         $permissions = [];
-        for ($i = 0; $i < count($pairs); $i += 2) {
-            $permissions[$pairs[$i]][$pairs[$i + 1]] = '';
+        foreach ($keys as $key) {
+            [$module, $permission] = explode('.', $key, 2);
+            $permissions[$module][$permission] = '';
         }
         LegacyUserRole::query()->forceCreate([
             'type_name' => 'Admin',
