@@ -353,6 +353,8 @@ class LegacyManualQuoteService
             'item_name' => $built['record']['routes']['segments'][0]['airline'] ?? 'Flight',
             'item_id' => $built['record']['routes']['segments'][0]['flight_id'],
             'date' => $input['departure_date'],
+            'return_date' => ($input['trip_type'] ?? 'oneway') === 'round' ? $input['return_date'] : null,
+            'return_flight_id' => ($input['trip_type'] ?? 'oneway') === 'round' ? (int) $input['return_flight_id'] : null,
         ]];
     }
 
@@ -361,6 +363,12 @@ class LegacyManualQuoteService
         $tripType = (string) ($input['trip_type'] ?? 'oneway');
         if ($tripType !== 'round') {
             return $this->buildOneWayFlight($input);
+        }
+
+        $outboundDate = $this->date($input['departure_date'] ?? null);
+        $returnDate = $this->date($input['return_date'] ?? null);
+        if (! $returnDate->isAfter($outboundDate)) {
+            throw new InvalidArgumentException('The return date must be after the departure date.');
         }
 
         $outboundInput = $input;
