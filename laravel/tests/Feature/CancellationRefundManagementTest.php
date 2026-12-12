@@ -193,6 +193,46 @@ class CancellationRefundManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_booking_filters_include_cancellation_and_refund_states(): void
+    {
+        DB::table('flights_bookings')->where('booking_ref_no', 'FL-CANCEL-100')->update([
+            'booking_data' => json_encode([
+                'supplier_booking_status' => 'confirmed',
+                'cancellation_status' => 'confirmed',
+                'refund_status' => 'processing',
+            ]),
+        ]);
+
+        $matches = app(\\App\\Repositories\\LegacyBookingRepository::class)->forAdmin([
+            'cancellation_status' => 'confirmed',
+            'refund_status' => 'processing',
+        ]);
+
+        $this->assertCount(1, $matches);
+        $this->assertSame('FL-CANCEL-100', $matches->first()->booking_ref_no);
+    }
+
+    public function test_lifecycle_notifier_sends_booking_status_email_when_booking_email_exists(): void
+    {
+        Notification::fake();
+        DB::table('flights_bookings')->where('booking_ref_no', 'FL-CANCEL-100')->update([
+            'email' => 'traveller@example.com',
+        ]);
+
+        app(BookingLifecycleNotifier::class)->send(
+            'flights',
+            'FL-CANCEL-100',
+            'Cancellation update',
+            'Your cancellation request is being reviewed.'
+        );
+
+        Notification::assertSentOnDemand(
+            BookingLifecycleNotification::class,
+            fn ($notification, $channels, $notifiable) => in_array('mail', $channels, true)
+                && ($notifiable->routes['mail'] ?? null) === 'traveller@example.com'
+        );
+    }
+
     private function insertBooking(string $table, string $reference, string $userId, array $data, ?string $supplier = 'externalair'): void
     {
         DB::table($table)->insert([
