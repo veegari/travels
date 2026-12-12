@@ -217,7 +217,7 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
                 throw new RuntimeException('Hotelbeds returned a temporary API error (HTTP '.$response->status().').');
             }
 
-            return throw new InvalidArgumentException('Hotelbeds rejected the request (HTTP '.$response->status().').');
+            throw new InvalidArgumentException('Hotelbeds rejected the request (HTTP '.$response->status().').');
         }
 
         $data = $response->json();
@@ -246,6 +246,9 @@ class HotelbedsHotelSupplier implements \\App\\Contracts\\HotelSupplier
     private function occupancies(array $criteria): array
     {
         $roomCount = max(1, (int) ($criteria['rooms'] ?? 1));
+        if ($roomCount !== 1) {
+            throw new InvalidArgumentException('Hotelbeds currently supports one room per booking until per-room rate selection is implemented.');
+        }
         $adults = (int) ($criteria['adults'] ?? 1);
         $children = (int) ($criteria['childs'] ?? 0);
         $ages = array_values($criteria['child_age'] ?? []);
