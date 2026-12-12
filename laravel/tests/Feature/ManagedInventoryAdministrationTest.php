@@ -69,6 +69,7 @@ class ManagedInventoryAdministrationTest extends TestCase
         DB::table('hotels_settings')->insert([
             ['id' => 3, 'setting_type' => 'rooms_type', 'name' => 'Double'],
             ['id' => 4, 'setting_type' => 'rooms_type', 'name' => 'Triple'],
+            ['id' => 5, 'setting_type' => 'room_amenities', 'name' => 'Air conditioning'],
         ]);
         Schema::create('hotels_rooms', function (Blueprint $table): void {
             $table->increments('id');
@@ -96,6 +97,11 @@ class ManagedInventoryAdministrationTest extends TestCase
             'room_desc' => 'Legacy PHPTravel room record', 'status' => '1',
         ]);
 
+        Schema::create('rooms_amenties_fk', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->integer('room_id');
+            $table->integer('amenity_id');
+        });
         Schema::create('hotel_rate_contracts', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('contract_name');
