@@ -1,0 +1,169 @@
+<?php
+
+namespace App\\Http\\Controllers\\Admin;
+
+use App\\Models\\LegacyUserRole;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\View\\View;
+
+class ManagedInventoryController extends \\Illuminate\\Routing\\Controller
+{
+    private const MODULES = ['hotels', 'tours', 'cars'];
+    private const ROOM_MARKER = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
+
+    public function index(string $module): View
+    {
+        $this->authorizeModule($module, 'page_access');
+        $rows = DB::table($module)->orderByDesc('id')->paginate(20);
+        return view('admin.inventory.index', compact('module', 'rows'));
+    }
+
+    public function edit(string $module, int $id): View
+    {
+        $this->authorizeModule($module, 'page_access');
+        $item = DB::table($module)->where('id', $id)->first();
+        abort_unless($item, 404);
+
+        $data = [];
+        if ($module === 'hotels') {
+            $data['rooms'] = DB::table('hotels_rooms')
+                ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
+                ->where('hotels_rooms.hotel_id', $id)
+                ->where('hotels_rooms.room_desc', self::ROOM_MARKER)
+                ->select('hotels_rooms.*', 'hotels_settings.name as room_name')
+                ->orderBy('hotels_rooms.id')->get();
+            $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
+            $data['contracts'] = DB::table('hotel_rate_contracts')->where('status', 'active')->orderByDesc('contract_year')->get();
+            $data['rates'] = DB::table('hotel_contract_rates')
+                ->join('hotel_rate_contracts', 'hotel_rate_contracts.id', '=', 'hotel_contract_rates.contract_id')
+                ->where('hotel_contract_rates.hotel_id', $id)
+                ->orderByDesc('hotel_rate_contracts.contract_year')
+                ->orderBy('hotel_contract_rates.period_label')
+                ->select('hotel_contract_rates.*', 'hotel_rate_contracts.contract_name', 'hotel_rate_contracts.contract_year', 'hotel_rate_contracts.status as contract_status')
+                ->get();
+            $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
+            $data['locations'] = DB::table('locations')->orderBy('city')->pluck('city');
+        } elseif ($module === 'tours') {
+            $data['types'] = DB::table('tours_types')->orderBy('name')->get();
+            $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
+        } else {
+            $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');
+        }
+
+        return view('admin.inventory.edit', array_merge(compact('module', 'item'), $data));
+    }
+
+    public function update(Request $request, string $module, int $id): RedirectResponse
+    {
+        $this->authorizeModule($module, 'edit');
+        $item = DB::table($module)->where('id', $id)->first();
+        abort_unless($item, 404);
+
+        $rules = match ($module) {
+            'hotels' => [
+                'name' => ['required', 'string', 'max:250'], 'location' => ['nullable', 'string', 'max:255'],
+                'address' => ['nullable', 'string', 'max:255'], 'hotel_phone' => ['nullable', 'string', 'max:20'],
+                'hotel_email' => ['nullable', 'email', 'max:200'], 'hotel_website' => ['nullable', 'url', 'max:250'],
+                'stars' => ['nullable', 'integer', 'between:1,7'], 'currency' => ['required', 'exists:currencies,name'],
+                'checkin' => ['nullable', 'date_format:H:i'], 'checkout' => ['nullable', 'date_format:H:i'],
+                'status' => ['required', 'in:0,1'], 'featured' => ['required', 'in:0,1'],
+            ],
+            'tours' => [
+                'name' => ['required', 'string', 'max:250'], 'location' => ['nullable', 'string', 'max:2000'],
+                'tour_type' => ['nullable', 'integer', 'exists:tours_types,id'], 'currency' => ['nullable', 'exists:currencies,name'],
+                'tour_days' => ['nullable', 'integer', 'min:0', 'max:255'], 'tour_nights' => ['nullable', 'integer', 'min:0', 'max:255'],
+                'tour_hours' => ['nullable', 'integer', 'min:0', 'max:255'], 'tour_max_adults' => ['required', 'integer', 'min:1', 'max:100'],
+                'tour_max_child' => ['required', 'integer', 'min:0', 'max:100'], 'tour_max_infant' => ['required', 'integer', 'min:0', 'max:100'],
+                'tour_adult_price' => ['required', 'numeric', 'min:0'], 'tour_child_price' => ['required', 'numeric', 'min:0'],
+                'tour_infant_price' => ['required', 'numeric', 'min:0'], 'status' => ['required', 'in:0,1'],
+                'tour_status' => ['required', 'in:Yes,No'], 'featured' => ['required', 'in:0,1'],
+            ],
+            'cars' => [
+                'name' => ['required', 'string', 'max:250'], 'airport_code' => ['nullable', 'string', 'max:255'],
+                'car_passengers' => ['nullable', 'integer', 'min:1', 'max:99'], 'car_doors' => ['nullable', 'integer', 'min:1', 'max:20'],
+                'car_transmission' => ['nullable', 'string', 'max:15'], 'car_baggage' => ['nullable', 'string', 'max:5'],
+                'price' => ['required', 'integer', 'min:0'], 'currency' => ['required', 'exists:currencies,name'],
+                'car_address' => ['nullable', 'string', 'max:250'], 'car_city' => ['nullable', 'string', 'max:255'],
+                'car_country' => ['nullable', 'string', 'max:100'], 'status' => ['required', 'in:0,1'],
+                'car_status' => ['required', 'in:Yes,No'], 'featured' => ['required', 'in:0,1'],
+            ],
+        };
+
+        $validated = $request->validate($rules);
+        $fields = match ($module) {
+            'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','status','featured'],
+            'tours' => ['name','location','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
+            'cars' => ['name','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
+        };
+        DB::table($module)->where('id', $id)->update(collect($validated)->only($fields)->all());
+
+        return redirect()->route('admin.inventory.edit', [$module, $id])->with('status', 'Inventory details saved.');
+    }
+
+    public function storeRoom(Request $request, int $hotelId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'add');
+        abort_unless(DB::table('hotels')->where('id', $hotelId)->exists(), 404);
+        $data = $request->validate([
+            'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
+            'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
+            'status' => ['required', 'in:0,1'],
+        ]);
+        abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
+        DB::table('hotels_rooms')->insert([
+            'hotel_id' => $hotelId, 'room_type_id' => $data['room_type_id'],
+            'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
+            'room_desc' => self::ROOM_MARKER, 'room_min_stay' => 1, 'room_order' => 0,
+            'extra_bed' => 0, 'extra_bed_charges' => 0, 'room_added_on' => now()->timestamp,
+            'room_adult_price' => 0, 'room_child_price' => 0, 'price_type' => 0,
+        ]);
+        return back()->with('status', 'Managed room category added.');
+    }
+
+    public function updateRoom(Request $request, int $hotelId, int $roomId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        $data = $request->validate([
+            'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
+            'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
+            'status' => ['required', 'in:0,1'],
+        ]);
+        abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
+        $updated = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
+            ->where('room_desc', self::ROOM_MARKER)
+            ->update(['room_type_id' => $data['room_type_id'], 'room_quantity' => $data['room_quantity'], 'status' => $data['status']]);
+        abort_unless($updated, 404);
+        return back()->with('status', 'Managed room category updated.');
+    }
+
+    public function storeRate(Request $request, int $hotelId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'add');
+        abort_unless(DB::table('hotels')->where('id', $hotelId)->exists(), 404);
+        $data = $request->validate([
+            'contract_id' => ['required', 'integer', 'exists:hotel_rate_contracts,id'],
+            'season_name' => ['required', 'string', 'max:80'], 'period_label' => ['required', 'regex:/^\\d{1,2} [A-Za-z]{3} - \\d{1,2} [A-Za-z]{3}$/', 'max:190'],
+            'rate_label' => ['required', 'in:Single room,Double sharing,Third person sharing'],
+            'rate_amount' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'currency' => ['required', 'exists:currencies,name'], 'rate_unit' => ['required', 'string', 'max:80'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        abort_unless(DB::table('hotel_rate_contracts')->where('id', $data['contract_id'])->where('status', 'active')->exists(), 422);
+        DB::table('hotel_contract_rates')->insert(array_merge($data, ['hotel_id' => $hotelId, 'created_at' => now()]));
+        return back()->with('status', 'Hotel rack-rate line added.');
+    }
+
+    private function authorizeModule(string $module, string $permission): void
+    {
+        abort_unless(in_array($module, self::MODULES, true), 404);
+        abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer' && (string) Auth::user()->status === '1', 403);
+        $raw = LegacyUserRole::query()->where('type_name', Auth::user()->user_type)->value('permissions');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        $modulePermissions = is_array($decoded) ? ($decoded[$module] ?? []) : [];
+        abort_unless(is_array($modulePermissions) && array_key_exists($permission, $modulePermissions)
+            && $modulePermissions[$permission] !== false && $modulePermissions[$permission] !== null, 403);
+    }
+}
