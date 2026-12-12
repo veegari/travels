@@ -59,7 +59,8 @@ class LegacyBookingCreationService
     public function __construct(
         private readonly BookingQuoteService $quotes,
         private readonly LegacyManualQuoteService $manualQuotes,
-        private readonly HotelSupplierQuoteService $hotelSupplierQuotes,\n        private readonly ManagedHotelReservationService $managedHotelReservations,
+        private readonly HotelSupplierQuoteService $hotelSupplierQuotes,
+        private readonly ManagedHotelReservationService $managedHotelReservations,
     )
     {
     }
