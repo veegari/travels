@@ -26,6 +26,9 @@
         .detail-label{font-size:.75rem;color:var(--muted);margin-bottom:4px}.detail-value{font-weight:650;overflow-wrap:anywhere}
         @media(max-width:767px){.main{padding:20px 0 40px}.page-title{font-size:1.3rem}}
     </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    @fluxAppearance
     @stack('head')
 </head>
 <body>
@@ -45,5 +48,7 @@
 <footer class="border-top bg-white py-3"><div class="container small muted">© {{ date('Y') }} {{ config('app.name', 'Umepata') }} · Authorized administration</div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
+@livewireScripts
+@fluxScripts
 </body>
 </html>
