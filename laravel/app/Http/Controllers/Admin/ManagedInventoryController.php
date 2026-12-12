@@ -36,7 +36,8 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 ->select('hotels_rooms.*', 'hotels_settings.name as room_name')
                 ->orderBy('hotels_rooms.id')->get();
             $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
-            $data['contracts'] = DB::table('hotel_rate_contracts')->where('status', 'active')->orderByDesc('contract_year')->get();
+            $data['contracts'] = DB::table('hotel_rate_contracts')->orderByDesc('contract_year')->get();
+            $data['activeContracts'] = $data['contracts']->where('status', 'active');
             $data['rates'] = DB::table('hotel_contract_rates')
                 ->join('hotel_rate_contracts', 'hotel_rate_contracts.id', '=', 'hotel_contract_rates.contract_id')
                 ->where('hotel_contract_rates.hotel_id', $id)
@@ -156,6 +157,41 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         abort_unless(DB::table('hotel_rate_contracts')->where('id', $data['contract_id'])->where('status', 'active')->exists(), 422);
         DB::table('hotel_contract_rates')->insert(array_merge($data, ['hotel_id' => $hotelId, 'created_at' => now()]));
         return back()->with('status', 'Hotel rack-rate line added.');
+    }
+
+
+    public function storeContract(Request $request): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'add');
+        $data = $request->validate([
+            'contract_name' => ['required', 'string', 'max:190'],
+            'supplier_name' => ['required', 'string', 'max:255'],
+            'contract_year' => ['required', 'integer', 'between:2000,2100'],
+            'currency' => ['required', 'exists:currencies,name'],
+            'meal_plan' => ['nullable', 'string', 'max:150'],
+            'taxes_included' => ['required', 'in:0,1'],
+            'status' => ['required', 'in:draft,active,expired'],
+            'availability_terms' => ['nullable', 'string', 'max:10000'],
+            'excluded_fees' => ['nullable', 'string', 'max:10000'],
+            'child_policy' => ['nullable', 'string', 'max:10000'],
+            'payment_terms' => ['nullable', 'string', 'max:10000'],
+            'room_allocation_terms' => ['nullable', 'string', 'max:10000'],
+            'cancellation_policy' => ['nullable', 'string', 'max:10000'],
+            'other_terms' => ['nullable', 'string', 'max:10000'],
+            'supplier_email' => ['nullable', 'email', 'max:255'],
+            'supplier_phone' => ['nullable', 'string', 'max:50'],
+            'supplier_website' => ['nullable', 'url', 'max:255'],
+            'checkin_time' => ['nullable', 'date_format:H:i'],
+            'checkout_time' => ['nullable', 'date_format:H:i'],
+            'source_document' => ['nullable', 'string', 'max:255'],
+        ]);
+        abort_unless(! DB::table('hotel_rate_contracts')
+            ->where('contract_name', $data['contract_name'])
+            ->where('contract_year', $data['contract_year'])->exists(), 422, 'A contract with this name and year already exists.');
+        DB::table('hotel_rate_contracts')->insert(array_merge($data, [
+            'created_at' => now(), 'updated_at' => now(),
+        ]));
+        return back()->with('status', 'Hotel rate contract created.');
     }
 
     private function authorizeModule(string $module, string $permission): void
