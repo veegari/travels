@@ -80,7 +80,7 @@ jobs:
         working-directory: laravel
         run: cp .env.example .env
       - name: Import confirmed legacy schema baseline
-        run: mariadb --host=127.0.0.1 --port=3306 --user=root --password=root phptravels_v9 < install/database.sql
+        run: mariadb --skip-ssl --host=127.0.0.1 --port=3306 --user=root --password=root phptravels_v9 < install/database.sql
       - name: Apply Laravel additive migrations to MariaDB
         working-directory: laravel
         env:
