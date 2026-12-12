@@ -4,8 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\FlightBooking;
 use App\Repositories\LegacyBookingRepository;
+use App\Services\LegacyBookingCreationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use LogicException;
 use Illuminate\View\View;
 
 class CustomerBookingController extends \Illuminate\Routing\Controller
@@ -31,4 +37,44 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'module' => $module,
         ]);
     }
+    public function store(string $module, Request $request, LegacyBookingCreationService $creator): RedirectResponse
+    {
+        Gate::authorize('viewAny', FlightBooking::class);
+
+        $rules = [
+            'quote' => ['required', 'string', 'max:20000'],
+            'guests' => ['required', 'array', 'min:1', 'max:20'],
+            'guests.*' => ['required', 'array'],
+        ];
+
+        if ($module !== 'flights') {
+            $rules += [
+                'contact.first_name' => ['required', 'string', 'max:50'],
+                'contact.last_name' => ['required', 'string', 'max:50'],
+                'contact.email' => ['required', 'email', 'max:225'],
+                'contact.address' => ['required', 'string', 'max:500'],
+                'contact.phone_country_code' => ['required', 'integer', 'min:1', 'max:999'],
+                'contact.phone' => ['required', 'string', 'max:25'],
+                'contact.country' => ['required', 'string', 'max:100'],
+            ];
+        }
+
+        $validated = $request->validate($rules);
+
+        try {
+            $booking = $creator->create(
+                $module,
+                $validated['quote'],
+                Auth::user(),
+                $validated['contact'] ?? [],
+                $validated['guests'],
+            );
+        } catch (InvalidArgumentException|LogicException $exception) {
+            throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('customer.bookings.show', [$module, $booking->booking_ref_no])
+            ->with('status', 'Your booking request has been saved. Payment is not yet confirmed.');
+    }
+
 }
